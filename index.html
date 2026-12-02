@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>2CATSIMULATOR </title>
+  <title>Cat Simulator2</title>
 
   <!-- Google Fonts: Kanit -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -185,11 +185,12 @@
            TOP-LEFT HUD OVERLAY (Reels Style - Always Visible)
            ========================================================= -->
       <div id="hud-overlay"
-        class="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 pointer-events-none select-none max-w-[270px] sm:max-w-[320px]">
+        class="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 pointer-events-none select-none max-w-[290px] sm:max-w-[350px]">
         <!-- Headline & Subtitle -->
         <div class="mb-2.5">
           <div id="hud-title" class="hud-title text-3xl sm:text-4xl font-extrabold tracking-tight">ทิ้งถูกที่!</div>
-          <div id="hud-subtitle" class="hud-subtitle text-sm sm:text-base font-bold mt-0.5">แยกขยะกันเถอะ 🐱✨</div>
+          <div id="hud-subtitle" class="hud-subtitle text-sm sm:text-base font-bold mt-0.5">คู่หูแมวส้มช่วยแยกขยะ 🐱🐱✨
+          </div>
         </div>
 
         <!-- 5 Vertical Glassmorphism Gauges -->
@@ -235,11 +236,18 @@
           </div>
         </div>
 
-        <!-- Currently Held Trash Badge -->
-        <div
-          class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/65 border border-white/30 backdrop-blur-md shadow-lg">
-          <span class="text-xs text-amber-300 font-semibold">ถืออยู่:</span>
-          <span id="held-trash-name" class="text-xs sm:text-sm text-white font-bold">ขวดน้ำพลาสติก</span>
+        <!-- Currently Held Trash Badges (2 Orange Cats) -->
+        <div class="mt-2.5 flex flex-col gap-1 items-start">
+          <div
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/70 border border-amber-300/40 backdrop-blur-md shadow-lg">
+            <span class="text-xs text-amber-300 font-semibold">🐱 ส้มสูท (คิว):</span>
+            <span id="held-trash-name-1" class="text-xs sm:text-sm text-white font-bold">ขวดน้ำพลาสติก</span>
+          </div>
+          <div
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/70 border border-orange-300/40 backdrop-blur-md shadow-lg">
+            <span class="text-xs text-orange-300 font-semibold">🐈 ส้มเอี๊ยม:</span>
+            <span id="held-trash-name-2" class="text-xs sm:text-sm text-white font-bold">เปลือกกล้วย</span>
+          </div>
         </div>
       </div>
 
@@ -303,7 +311,7 @@
               <span id="fov-val" class="text-[10px] text-amber-300 font-bold w-6">46°</span>
             </div>
 
-            <select id="trash-select" title="เลือกขยะในมือแมว"
+            <select id="trash-select" title="เลือกขยะในมือแมวคิวถัดไป"
               class="bg-slate-800/90 text-white text-[11px] font-semibold rounded-xl px-2 py-1 border border-white/20 outline-none cursor-pointer">
               <option value="bottle">ขวดน้ำพลาสติก</option>
               <option value="can">กระป๋องอะลูมิเนียม</option>
@@ -384,16 +392,16 @@
         osc.start();
         osc.stop(this.ctx.currentTime + 0.06);
       }
-      playThrow() {
+      playThrow(pitchShift = 1.0) {
         if (!this.enabled) return;
         this.init();
         if (!this.ctx) return;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(280, this.ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(560, this.ctx.currentTime + 0.14);
-        osc.frequency.exponentialRampToValueAtTime(190, this.ctx.currentTime + 0.28);
+        osc.frequency.setValueAtTime(280 * pitchShift, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(560 * pitchShift, this.ctx.currentTime + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(190 * pitchShift, this.ctx.currentTime + 0.28);
         gain.gain.setValueAtTime(0.16, this.ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.28);
         osc.connect(gain);
@@ -450,7 +458,7 @@
     scene.fog = new THREE.Fog(0xcde7ff, 22, 58);
 
     const camera = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 120);
-    camera.position.set(1.2, 2.55, 6.4);
+    camera.position.set(1.25, 2.55, 6.55);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -465,10 +473,10 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.target.set(-0.2, 1.35, 0.2);
+    controls.target.set(-0.1, 1.35, 0.25);
     controls.minDistance = 2.0;
     controls.maxDistance = 18.0;
-    controls.maxPolarAngle = Math.PI / 2 - 0.04; // Prevent going underground
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.autoRotate = false;
     controls.autoRotateSpeed = 1.1;
 
@@ -537,7 +545,6 @@
       ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, 256, 300);
 
-      // White icon circle
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.beginPath();
       ctx.arc(128, 105, 62, 0, Math.PI * 2);
@@ -645,12 +652,10 @@
       body.receiveShadow = true;
       bldg.add(body);
 
-      // Rolling shutter door
       const shutter = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.72, 2.2, 0.12), flatMat(0x94a3b8));
       shutter.position.set(0, 1.1, 2.12);
       bldg.add(shutter);
 
-      // Windows on upper floors
       const winMat = flatMat(0x475569);
       for (let floor = 1; floor <= 2; floor++) {
         for (let wx of [-0.85, 0.85]) {
@@ -660,13 +665,11 @@
         }
       }
 
-      // Awning
       const awning = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.92, 0.18, 0.9), flatMat(0xef4444));
       awning.position.set(0, 2.55, 2.45);
       awning.rotation.x = 0.25;
       bldg.add(awning);
 
-      // Thai Shop Sign
       const signTex = createSignTexture(s.sign, s.signBg, s.signTxt);
       const signMesh = new THREE.Mesh(
         new THREE.BoxGeometry(s.w * 0.82, 0.78, 0.15),
@@ -700,7 +703,6 @@
       envGroup.add(pole);
     });
 
-    // Power lines using QuadraticBezierCurve3 + TubeGeometry
     const wireMat = flatMat(0x1f2937);
     const wireOffsets = [
       { y: 6.95, zOff: -0.6, sag: 0.75 },
@@ -718,17 +720,15 @@
       envGroup.add(wire);
     });
 
-    // Right-Side Thai Street Stall (Red-Green Umbrella, Folding Table, QR Code, Red Stools)
+    // Right-Side Thai Street Stall (shifted slightly right to give 2 cats plenty of room)
     const stallGroup = new THREE.Group();
-    stallGroup.position.set(3.5, 0, -0.35);
+    stallGroup.position.set(4.15, 0, -0.45);
 
-    // Umbrella Pole
     const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), flatMat(0xe5e7eb));
     umbPole.position.y = 1.45;
     umbPole.castShadow = true;
     stallGroup.add(umbPole);
 
-    // Red-Green Alternating Umbrella Canopy
     const umbCanopy = new THREE.Group();
     umbCanopy.position.y = 2.85;
     const segments = 8;
@@ -742,7 +742,6 @@
     }
     stallGroup.add(umbCanopy);
 
-    // Folding Table with Red Top
     const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.95), flatMat(0xdc2626));
     tableTop.position.set(0, 0.88, 0.2);
     tableTop.castShadow = true;
@@ -755,7 +754,6 @@
       stallGroup.add(leg);
     });
 
-    // Condiment bottles & QR Code stand on table
     const sauce1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 6), flatMat(0x78350f));
     sauce1.position.set(-0.35, 1.04, 0.15);
     stallGroup.add(sauce1);
@@ -771,7 +769,6 @@
     qrStand.rotation.y = -0.35;
     stallGroup.add(qrStand);
 
-    // Red Plastic Stools
     [[-0.4, 0.95], [0.45, 0.95]].forEach(([sx, sz]) => {
       const stool = new THREE.Group();
       stool.position.set(sx, 0, sz);
@@ -863,7 +860,6 @@
       binGroup.position.set(b.x, 0, 0.95);
       binGroup.userData = { binId: b.id };
 
-      // Main Bin Body (slightly tapered)
       const bodyGeo = new THREE.CylinderGeometry(0.38, 0.31, 0.95, 4);
       bodyGeo.rotateY(Math.PI / 4);
       const bodyMat = flatMat(b.color);
@@ -875,7 +871,6 @@
       binGroup.add(bodyMesh);
       clickableBinMeshes.push(bodyMesh);
 
-      // Front Label Plane
       const labelTex = createBinLabelTexture(b.icon, b.title, b.sub, b.hex, b.txt);
       const labelMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(0.46, 0.54),
@@ -887,7 +882,6 @@
       binGroup.add(labelMesh);
       clickableBinMeshes.push(labelMesh);
 
-      // Hinged Lid Group
       const lidPivot = new THREE.Group();
       lidPivot.position.set(0, 0.95, -0.26);
       const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.58), flatMat(b.color));
@@ -917,171 +911,317 @@
     });
 
     // ---------------------------------------------------------
-    // 6. PROCEDURAL 3D ORANGE CAT IN A SUIT
+    // 6. PROCEDURAL 3D ORANGE CAT FACTORY (2 Orange Cats!)
     // ---------------------------------------------------------
-    const catRoot = new THREE.Group();
-    catRoot.position.set(1.55, 0, 0.45);
-    catRoot.rotation.y = -0.55; // Facing slightly toward bins & camera
-    scene.add(catRoot);
+    function createOrangeCatCharacter(options) {
+      const {
+        name,
+        position,
+        rotationY,
+        scale = 1.0,
+        furColor = 0xf59e0b,
+        furLightColor = 0xfbbf24,
+        outfitType = 'suit', // 'suit' | 'overalls'
+        pitchShift = 1.0
+      } = options;
 
-    const orangeMat = flatMat(0xf59e0b);
-    const orangeLightMat = flatMat(0xfbbf24);
-    const pinkMat = flatMat(0xf9a8d4);
-    const suitMat = flatMat(0x1e3a5f);
-    const whiteMat = flatMat(0xf8fafc);
-    const redTieMat = flatMat(0xdc2626);
-    const darkMat = flatMat(0x111827);
+      const root = new THREE.Group();
+      root.position.copy(position);
+      root.rotation.y = rotationY;
+      root.scale.setScalar(scale);
+      scene.add(root);
 
-    // Legs
-    function createLeg(xPos) {
-      const legGroup = new THREE.Group();
-      legGroup.position.set(xPos, 0.88, 0);
-      const pants = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.24), suitMat);
-      pants.position.y = -0.39;
-      pants.castShadow = true;
-      legGroup.add(pants);
+      const orangeMat = flatMat(furColor);
+      const orangeLightMat = flatMat(furLightColor);
+      const pinkMat = flatMat(0xf9a8d4);
+      const whiteMat = flatMat(0xf8fafc);
+      const darkMat = flatMat(0x111827);
 
-      // Bare Orange Cat Paw
-      const paw = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.12, 0.34), orangeMat);
-      paw.position.set(0, -0.82, 0.06);
-      paw.castShadow = true;
-      legGroup.add(paw);
-      return legGroup;
-    }
-    const leftLegGroup = createLeg(0.15);
-    const rightLegGroup = createLeg(-0.15);
-    catRoot.add(leftLegGroup, rightLegGroup);
+      // Outfit materials
+      const suitMat = flatMat(0x1e3a5f);
+      const redTieMat = flatMat(0xdc2626);
+      const denimMat = flatMat(0x0284c7);
+      const yellowShirtMat = flatMat(0xfef08a);
+      const greenBandanaMat = flatMat(0x16a34a);
+      const brassMat = flatMat(0xfacc15);
 
-    // Body Group (Torso + Suit + Tie)
-    const bodyGroup = new THREE.Group();
-    bodyGroup.position.set(0, 0.88, 0);
-    catRoot.add(bodyGroup);
+      const legMat = outfitType === 'suit' ? suitMat : denimMat;
+      const sleeveMat = outfitType === 'suit' ? suitMat : yellowShirtMat;
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.86, 0.34), suitMat);
-    torso.position.y = 0.43;
-    torso.castShadow = true;
-    bodyGroup.add(torso);
+      // Legs
+      function createLeg(xPos) {
+        const legGroup = new THREE.Group();
+        legGroup.position.set(xPos, 0.88, 0);
+        const pants = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.24), legMat);
+        pants.position.y = -0.39;
+        pants.castShadow = true;
+        legGroup.add(pants);
 
-    // White Shirt V-neck
-    const shirt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 3), whiteMat);
-    shirt.rotation.z = Math.PI;
-    shirt.position.set(0, 0.72, 0.16);
-    bodyGroup.add(shirt);
-
-    // Red Tie
-    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.05), redTieMat);
-    tie.position.set(0, 0.58, 0.185);
-    bodyGroup.add(tie);
-    const tieTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.1, 4), redTieMat);
-    tieTip.rotation.z = Math.PI;
-    tieTip.position.set(0, 0.35, 0.185);
-    bodyGroup.add(tieTip);
-
-    // Head Group (Faceted Orange Cat Head)
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.92, 0);
-    bodyGroup.add(headGroup);
-
-    const headMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.37, 0), orangeMat);
-    headMesh.position.y = 0.32;
-    headMesh.scale.set(1.08, 0.95, 0.95);
-    headMesh.castShadow = true;
-    headGroup.add(headMesh);
-
-    // Ears
-    const leftEar = new THREE.Group();
-    leftEar.position.set(0.22, 0.6, 0);
-    leftEar.rotation.z = -0.22;
-    const earOuterL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), orangeMat);
-    const earInnerL = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 3), pinkMat);
-    earInnerL.position.set(0, -0.02, 0.04);
-    leftEar.add(earOuterL, earInnerL);
-    headGroup.add(leftEar);
-
-    const rightEar = new THREE.Group();
-    rightEar.position.set(-0.22, 0.6, 0);
-    rightEar.rotation.z = 0.22;
-    const earOuterR = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), orangeMat);
-    const earInnerR = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 3), pinkMat);
-    earInnerR.position.set(0, -0.02, 0.04);
-    rightEar.add(earOuterR, earInnerR);
-    headGroup.add(rightEar);
-
-    // Eyes with specular shine
-    [-0.13, 0.13].forEach((ex) => {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), darkMat);
-      eye.position.set(ex, 0.36, 0.31);
-      headGroup.add(eye);
-      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), whiteMat);
-      shine.position.set(ex + 0.018, 0.38, 0.352);
-      headGroup.add(shine);
-    });
-
-    // Cute Nose & 'w' Mouth
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.04, 3), pinkMat);
-    nose.rotation.x = Math.PI / 2;
-    nose.position.set(0, 0.27, 0.35);
-    headGroup.add(nose);
-
-    [-0.035, 0.035].forEach((mx, idx) => {
-      const mLine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.018), darkMat);
-      mLine.position.set(mx, 0.22, 0.345);
-      mLine.rotation.z = idx === 0 ? -0.35 : 0.35;
-      headGroup.add(mLine);
-    });
-
-    // Whiskers
-    [-1, 1].forEach((side) => {
-      [-0.04, 0.04].forEach((wy, idx) => {
-        const whisker = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.012), darkMat);
-        whisker.position.set(side * 0.28, 0.27 + wy, 0.28);
-        whisker.rotation.z = side * (idx === 0 ? -0.14 : 0.14);
-        headGroup.add(whisker);
-      });
-    });
-
-    // Arms
-    function createArm(xPos) {
-      const armGroup = new THREE.Group();
-      armGroup.position.set(xPos, 0.78, 0);
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.64, 0.18), suitMat);
-      sleeve.position.y = -0.3;
-      sleeve.castShadow = true;
-      armGroup.add(sleeve);
-      const hand = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), orangeLightMat);
-      hand.position.y = -0.66;
-      hand.castShadow = true;
-      armGroup.add(hand);
-      return armGroup;
-    }
-    const leftArmGroup = createArm(0.41);
-    const rightArmGroup = createArm(-0.41);
-    bodyGroup.add(leftArmGroup, rightArmGroup);
-
-    // Anchor on Right Hand for Held Trash
-    const handTrashAnchor = new THREE.Group();
-    handTrashAnchor.position.set(0, -0.72, 0.16);
-    rightArmGroup.add(handTrashAnchor);
-
-    // Segmented Wagging Cat Tail
-    const tailSegments = [];
-    let parentTail = bodyGroup;
-    for (let i = 0; i < 4; i++) {
-      const segPivot = new THREE.Group();
-      if (i === 0) {
-        segPivot.position.set(0, 0.12, -0.18);
-        segPivot.rotation.x = -0.65;
-      } else {
-        segPivot.position.set(0, 0, -0.22);
+        const paw = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.12, 0.34), orangeMat);
+        paw.position.set(0, -0.82, 0.06);
+        paw.castShadow = true;
+        legGroup.add(paw);
+        return legGroup;
       }
-      const segMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1 - i * 0.012, 0.1 - i * 0.012, 0.24), orangeMat);
-      segMesh.position.z = -0.11;
-      segMesh.castShadow = true;
-      segPivot.add(segMesh);
-      parentTail.add(segPivot);
-      tailSegments.push(segPivot);
-      parentTail = segPivot;
+      const leftLegGroup = createLeg(0.15);
+      const rightLegGroup = createLeg(-0.15);
+      root.add(leftLegGroup, rightLegGroup);
+
+      // Body Group
+      const bodyGroup = new THREE.Group();
+      bodyGroup.position.set(0, 0.88, 0);
+      root.add(bodyGroup);
+
+      if (outfitType === 'suit') {
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.86, 0.34), suitMat);
+        torso.position.y = 0.43;
+        torso.castShadow = true;
+        bodyGroup.add(torso);
+
+        // White Shirt V-neck
+        const shirt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 3), whiteMat);
+        shirt.rotation.z = Math.PI;
+        shirt.position.set(0, 0.72, 0.16);
+        bodyGroup.add(shirt);
+
+        // Red Tie
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.05), redTieMat);
+        tie.position.set(0, 0.58, 0.185);
+        bodyGroup.add(tie);
+        const tieTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.1, 4), redTieMat);
+        tieTip.rotation.z = Math.PI;
+        tieTip.position.set(0, 0.35, 0.185);
+        bodyGroup.add(tieTip);
+      } else {
+        // Casual Helper Outfit: Yellow T-Shirt + Blue Denim Overalls + Green Bandana
+        const shirtTorso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.84, 0.32), yellowShirtMat);
+        shirtTorso.position.y = 0.43;
+        shirtTorso.castShadow = true;
+        bodyGroup.add(shirtTorso);
+
+        const overallBottom = new THREE.Mesh(new THREE.BoxGeometry(0.63, 0.42, 0.35), denimMat);
+        overallBottom.position.y = 0.21;
+        overallBottom.castShadow = true;
+        bodyGroup.add(overallBottom);
+
+        const bib = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.34, 0.355), denimMat);
+        bib.position.y = 0.55;
+        bodyGroup.add(bib);
+
+        // Overalls straps & brass buttons
+        [-0.15, 0.15].forEach((sx) => {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, 0.36), denimMat);
+          strap.position.set(sx, 0.74, 0);
+          bodyGroup.add(strap);
+
+          const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 6), brassMat);
+          btn.rotation.x = Math.PI / 2;
+          btn.position.set(sx, 0.65, 0.182);
+          bodyGroup.add(btn);
+        });
+
+        // Front Pocket
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.03), denimMat);
+        pocket.position.set(0, 0.48, 0.185);
+        bodyGroup.add(pocket);
+
+        // Cute Green Bandana around neck
+        const bandana = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.22, 3), greenBandanaMat);
+        bandana.rotation.z = Math.PI;
+        bandana.position.set(0, 0.78, 0.175);
+        bodyGroup.add(bandana);
+      }
+
+      // Head Group
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.92, 0);
+      bodyGroup.add(headGroup);
+
+      const headMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.37, 0), orangeMat);
+      headMesh.position.y = 0.32;
+      headMesh.scale.set(1.08, 0.95, 0.95);
+      headMesh.castShadow = true;
+      headGroup.add(headMesh);
+
+      // Cute Tabby Forehead Stripes (Orange cat signature!)
+      [-0.07, 0, 0.07].forEach((sx, idx) => {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(0.03, idx === 1 ? 0.12 : 0.09, 0.04),
+          flatMat(0xd97706)
+        );
+        stripe.position.set(sx, 0.56, 0.27);
+        stripe.rotation.x = -0.35;
+        headGroup.add(stripe);
+      });
+
+      // Ears
+      const leftEar = new THREE.Group();
+      leftEar.position.set(0.22, 0.6, 0);
+      leftEar.rotation.z = -0.22;
+      const earOuterL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), orangeMat);
+      const earInnerL = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 3), pinkMat);
+      earInnerL.position.set(0, -0.02, 0.04);
+      leftEar.add(earOuterL, earInnerL);
+      headGroup.add(leftEar);
+
+      const rightEar = new THREE.Group();
+      rightEar.position.set(-0.22, 0.6, 0);
+      rightEar.rotation.z = 0.22;
+      const earOuterR = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), orangeMat);
+      const earInnerR = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 3), pinkMat);
+      earInnerR.position.set(0, -0.02, 0.04);
+      rightEar.add(earOuterR, earInnerR);
+      headGroup.add(rightEar);
+
+      // Eyes
+      [-0.13, 0.13].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), darkMat);
+        eye.position.set(ex, 0.36, 0.31);
+        headGroup.add(eye);
+        const shine = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), whiteMat);
+        shine.position.set(ex + 0.018, 0.38, 0.352);
+        headGroup.add(shine);
+      });
+
+      // Nose & 'w' Mouth
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.04, 3), pinkMat);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.set(0, 0.27, 0.35);
+      headGroup.add(nose);
+
+      [-0.035, 0.035].forEach((mx, idx) => {
+        const mLine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.018), darkMat);
+        mLine.position.set(mx, 0.22, 0.345);
+        mLine.rotation.z = idx === 0 ? -0.35 : 0.35;
+        headGroup.add(mLine);
+      });
+
+      // Whiskers
+      [-1, 1].forEach((side) => {
+        [-0.04, 0.04].forEach((wy, idx) => {
+          const whisker = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.012), darkMat);
+          whisker.position.set(side * 0.28, 0.27 + wy, 0.28);
+          whisker.rotation.z = side * (idx === 0 ? -0.14 : 0.14);
+          headGroup.add(whisker);
+        });
+      });
+
+      // Arms
+      function createArm(xPos) {
+        const armGroup = new THREE.Group();
+        armGroup.position.set(xPos, 0.78, 0);
+        const sleeve = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, outfitType === 'suit' ? 0.64 : 0.26, 0.18),
+          sleeveMat
+        );
+        sleeve.position.y = outfitType === 'suit' ? -0.3 : -0.12;
+        sleeve.castShadow = true;
+        armGroup.add(sleeve);
+
+        if (outfitType === 'overalls') {
+          const bareArm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 0.15), orangeMat);
+          bareArm.position.y = -0.44;
+          bareArm.castShadow = true;
+          armGroup.add(bareArm);
+        }
+
+        const hand = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), orangeLightMat);
+        hand.position.y = -0.66;
+        hand.castShadow = true;
+        armGroup.add(hand);
+        return armGroup;
+      }
+      const leftArmGroup = createArm(0.41);
+      const rightArmGroup = createArm(-0.41);
+      bodyGroup.add(leftArmGroup, rightArmGroup);
+
+      // Anchor on Right Hand for Held Trash
+      const handTrashAnchor = new THREE.Group();
+      handTrashAnchor.position.set(0, -0.72, 0.16);
+      rightArmGroup.add(handTrashAnchor);
+
+      // Segmented Wagging Cat Tail
+      const tailSegments = [];
+      let parentTail = bodyGroup;
+      for (let i = 0; i < 4; i++) {
+        const segPivot = new THREE.Group();
+        if (i === 0) {
+          segPivot.position.set(0, 0.12, -0.18);
+          segPivot.rotation.x = -0.65;
+        } else {
+          segPivot.position.set(0, 0, -0.22);
+        }
+        const segMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1 - i * 0.012, 0.1 - i * 0.012, 0.24), orangeMat);
+        segMesh.position.z = -0.11;
+        segMesh.castShadow = true;
+        segPivot.add(segMesh);
+        parentTail.add(segPivot);
+        tailSegments.push(segPivot);
+        parentTail = segPivot;
+      }
+
+      // Active Queue Ring Indicator under the cat's feet
+      const ringGeo = new THREE.RingGeometry(0.42, 0.52, 24);
+      ringGeo.rotateX(-Math.PI / 2);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.0,
+        side: THREE.DoubleSide
+      });
+      const activeRing = new THREE.Mesh(ringGeo, ringMat);
+      activeRing.position.y = 0.015;
+      root.add(activeRing);
+
+      return {
+        name,
+        root,
+        basePos: position.clone(),
+        bodyGroup,
+        headGroup,
+        leftEar,
+        rightEar,
+        leftArmGroup,
+        rightArmGroup,
+        handTrashAnchor,
+        tailSegments,
+        activeRing,
+        ringMat,
+        pitchShift,
+        phaseOffset: outfitType === 'suit' ? 0 : 1.7,
+        currentTrash: null,
+        heldTrashMesh: null,
+        state: 'idle', // 'idle' | 'throwing' | 'happy' | 'sad' | 'cheer'
+        stateTimer: 0
+      };
     }
+
+    // Create Cat 1 (Original Orange Cat in Navy Suit)
+    const cat1 = createOrangeCatCharacter({
+      name: 'ส้มสูท',
+      position: new THREE.Vector3(1.45, 0, 0.55),
+      rotationY: -0.52,
+      scale: 1.0,
+      furColor: 0xf59e0b,
+      furLightColor: 0xfbbf24,
+      outfitType: 'suit',
+      pitchShift: 1.0
+    });
+
+    // Create Cat 2 (New Partner Orange Cat in Overalls!)
+    const cat2 = createOrangeCatCharacter({
+      name: 'ส้มเอี๊ยม',
+      position: new THREE.Vector3(2.45, 0, 0.15),
+      rotationY: -0.68,
+      scale: 0.94,
+      furColor: 0xf97316,
+      furLightColor: 0xfdba74,
+      outfitType: 'overalls',
+      pitchShift: 1.24
+    });
+
+    const cats = [cat1, cat2];
+    let activeCatIndex = 0; // Alternates between Cat 1 and Cat 2 so both take turns helping!
 
     // ---------------------------------------------------------
     // 7. 8 PROCEDURAL 3D TRASH ITEMS
@@ -1183,13 +1323,13 @@
 
     function spawnSuccessParticles(origin) {
       const colors = [0xfef08a, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc];
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 16; i++) {
         const mesh = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.085, 0),
           flatMat(colors[i % colors.length], { emissive: colors[i % colors.length], emissiveIntensity: 0.4 })
         );
         mesh.position.copy(origin);
-        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.4;
+        const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.4;
         const speed = 1.6 + Math.random() * 2.2;
         scene.add(mesh);
         particles.push({
@@ -1203,7 +1343,6 @@
     }
 
     function spawnWrongEffects(origin) {
-      // Cartoon Grey Smoke Puffs
       for (let i = 0; i < 8; i++) {
         const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), flatMat(0x9ca3af, { transparent: true, opacity: 0.85 }));
         mesh.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));
@@ -1217,7 +1356,6 @@
         });
       }
 
-      // Floating 3D Red X above cat's head
       const xGroup = new THREE.Group();
       const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.1), flatMat(0xef4444, { emissive: 0xef4444, emissiveIntensity: 0.35 }));
       bar1.rotation.z = Math.PI / 4;
@@ -1236,7 +1374,7 @@
     }
 
     // ---------------------------------------------------------
-    // 9. GAMEPLAY STATE, SPRING GAUGES & HUD UPDATES
+    // 9. GAMEPLAY STATE, SPRING GAUGES & HUD UPDATES (2 CATS)
     // ---------------------------------------------------------
     const gaugeState = {
       general: { val: 20, target: 20, vel: 0, el: document.getElementById('gauge-general') },
@@ -1248,87 +1386,109 @@
 
     const hudTitle = document.getElementById('hud-title');
     const hudSubtitle = document.getElementById('hud-subtitle');
-    const heldTrashNameEl = document.getElementById('held-trash-name');
+    const heldTrashNameEl1 = document.getElementById('held-trash-name-1');
+    const heldTrashNameEl2 = document.getElementById('held-trash-name-2');
     const trashSelectEl = document.getElementById('trash-select');
 
-    let currentTrash = null;
-    let heldTrashMesh = null;
-    let catState = 'idle'; // 'idle' | 'throwing' | 'happy' | 'sad'
-    let stateTimer = 0;
-    let activeThrow = null; // { mesh, startPos, endPos, progress, binId, isCorrect }
+    const activeThrows = []; // Multiple simultaneous parabolic throws supported!
     let autoDemoEnabled = false;
-    let autoDemoCooldown = 1.6;
+    let autoDemoCooldown = 1.4;
 
     function setHUDMessage(title, subtitle) {
       hudTitle.textContent = title;
       hudSubtitle.textContent = subtitle;
     }
 
-    function equipTrash(trashId) {
-      const item = trashCatalog.find((t) => t.id === trashId) || trashCatalog[0];
-      currentTrash = item;
-      heldTrashNameEl.textContent = item.name;
-      trashSelectEl.value = item.id;
-
-      // Clear previous held mesh
-      while (handTrashAnchor.children.length > 0) {
-        handTrashAnchor.remove(handTrashAnchor.children[0]);
+    function updateHeldBadges() {
+      const c1Label = activeCatIndex === 0 ? '🐱 ส้มสูท (คิว):' : '🐱 ส้มสูท:';
+      const c2Label = activeCatIndex === 1 ? '🐈 ส้มเอี๊ยม (คิว):' : '🐈 ส้มเอี๊ยม:';
+      heldTrashNameEl1.previousElementSibling.textContent = c1Label;
+      heldTrashNameEl2.previousElementSibling.textContent = c2Label;
+      heldTrashNameEl1.textContent = cat1.currentTrash ? cat1.currentTrash.name : '-';
+      heldTrashNameEl2.textContent = cat2.currentTrash ? cat2.currentTrash.name : '-';
+      if (cats[activeCatIndex].currentTrash) {
+        trashSelectEl.value = cats[activeCatIndex].currentTrash.id;
       }
-      heldTrashMesh = buildTrashMesh(item.id);
-      handTrashAnchor.add(heldTrashMesh);
     }
 
-    function equipRandomTrash() {
+    function equipTrashForCat(cat, trashId) {
+      const item = trashCatalog.find((t) => t.id === trashId) || trashCatalog[0];
+      cat.currentTrash = item;
+
+      while (cat.handTrashAnchor.children.length > 0) {
+        cat.handTrashAnchor.remove(cat.handTrashAnchor.children[0]);
+      }
+      cat.heldTrashMesh = buildTrashMesh(item.id);
+      cat.handTrashAnchor.add(cat.heldTrashMesh);
+      updateHeldBadges();
+    }
+
+    function equipRandomTrashForCat(cat) {
       const next = trashCatalog[Math.floor(Math.random() * trashCatalog.length)];
-      equipTrash(next.id);
+      equipTrashForCat(cat, next.id);
     }
 
-    // Initialize first trash item
-    equipTrash('bottle');
+    // Initialize trash for both orange cats
+    equipTrashForCat(cat1, 'bottle');
+    equipTrashForCat(cat2, 'banana');
 
     function throwToBin(binId) {
-      if (catState === 'throwing' || !currentTrash) return;
       const bin = binsMap[binId];
       if (!bin) return;
 
-      sfx.playThrow();
-      catState = 'throwing';
-      stateTimer = 0;
+      // Pick the current queued cat if ready, otherwise fallback to the other cat if idle
+      let thrower = cats[activeCatIndex];
+      if (thrower.state === 'throwing' || !thrower.currentTrash) {
+        const otherIndex = (activeCatIndex + 1) % cats.length;
+        if (cats[otherIndex].state !== 'throwing' && cats[otherIndex].currentTrash) {
+          thrower = cats[otherIndex];
+          activeCatIndex = otherIndex;
+        } else {
+          return;
+        }
+      }
 
-      // Detach held trash into world space for parabolic flight
+      sfx.playThrow(thrower.pitchShift);
+      thrower.state = 'throwing';
+      thrower.stateTimer = 0.45;
+
       const startPos = new THREE.Vector3();
-      handTrashAnchor.getWorldPosition(startPos);
+      thrower.handTrashAnchor.getWorldPosition(startPos);
 
-      const flyingMesh = buildTrashMesh(currentTrash.id);
+      const flyingMesh = buildTrashMesh(thrower.currentTrash.id);
       flyingMesh.position.copy(startPos);
       scene.add(flyingMesh);
 
-      if (heldTrashMesh) heldTrashMesh.visible = false;
+      if (thrower.heldTrashMesh) thrower.heldTrashMesh.visible = false;
 
-      activeThrow = {
+      activeThrows.push({
+        cat: thrower,
         mesh: flyingMesh,
         startPos,
         endPos: bin.dropTarget.clone(),
         progress: 0,
         binId,
-        isCorrect: currentTrash.type === binId
-      };
+        isCorrect: thrower.currentTrash.type === binId
+      });
 
-      // Open target bin lid
       bin.lidOpenAmount = 1;
+
+      // Advance turn to the other orange cat!
+      activeCatIndex = (activeCatIndex + 1) % cats.length;
+      updateHeldBadges();
     }
 
     // ---------------------------------------------------------
     // 10. CAMERA PRESETS & SMOOTH TRANSITION (Lerp)
     // ---------------------------------------------------------
     const cameraPresets = {
-      reels: { pos: new THREE.Vector3(1.15, 2.5, 6.35), target: new THREE.Vector3(-0.25, 1.35, 0.25) },
-      low: { pos: new THREE.Vector3(2.9, 0.95, 4.6), target: new THREE.Vector3(0.4, 2.25, -1.5) },
-      closeup: { pos: new THREE.Vector3(0.55, 2.15, 2.45), target: new THREE.Vector3(1.45, 1.95, 0.45) },
-      top: { pos: new THREE.Vector3(-0.3, 7.6, 4.4), target: new THREE.Vector3(-0.4, 0.5, 0.65) },
+      reels: { pos: new THREE.Vector3(1.25, 2.55, 6.55), target: new THREE.Vector3(-0.1, 1.35, 0.25) },
+      low: { pos: new THREE.Vector3(3.2, 0.95, 4.8), target: new THREE.Vector3(0.5, 2.2, -1.5) },
+      closeup: { pos: new THREE.Vector3(1.15, 2.15, 3.05), target: new THREE.Vector3(1.85, 1.85, 0.35) },
+      top: { pos: new THREE.Vector3(-0.15, 7.8, 4.6), target: new THREE.Vector3(-0.2, 0.5, 0.65) },
     };
 
-    let camTransition = null; // { targetPos, targetLook }
+    let camTransition = null;
 
     function switchCameraPreset(key) {
       const p = cameraPresets[key];
@@ -1338,7 +1498,6 @@
         targetPos: p.pos.clone(),
         targetLook: p.target.clone()
       };
-      // Highlight active button
       document.querySelectorAll('.cam-btn').forEach((btn) => {
         const active = btn.dataset.cam === key;
         btn.classList.toggle('bg-amber-400', active);
@@ -1348,7 +1507,6 @@
       });
     }
 
-    // Cancel transition if user manually drags OrbitControls
     controls.addEventListener('start', () => {
       camTransition = null;
     });
@@ -1383,7 +1541,6 @@
     });
 
     renderer.domElement.addEventListener('pointerup', (e) => {
-      // Only treat as click if user didn't drag camera
       const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       if (dist > 8) return;
       updatePointer(e);
@@ -1411,7 +1568,6 @@
       btnAutoOrbit.classList.toggle('text-white', !controls.autoRotate);
     });
 
-    // FOV Slider
     const fovSlider = document.getElementById('fov-slider');
     const fovVal = document.getElementById('fov-val');
     fovSlider.addEventListener('input', (e) => {
@@ -1421,10 +1577,10 @@
       fovVal.textContent = `${val}°`;
     });
 
-    // Trash Picker
+    // Trash Picker equips trash for the currently active queued cat
     trashSelectEl.addEventListener('change', (e) => {
       sfx.playClick();
-      equipTrash(e.target.value);
+      equipTrashForCat(cats[activeCatIndex], e.target.value);
     });
 
     // 4 Bin Buttons
@@ -1440,7 +1596,7 @@
       if (sfx.enabled) sfx.playClick();
     });
 
-    // Auto-Play Demo Toggle
+    // Auto-Play Demo Toggle (Both orange cats take turns sorting rapidly!)
     const btnAutoDemo = document.getElementById('btn-auto-demo');
     const autoDemoDot = document.getElementById('auto-demo-dot');
     btnAutoDemo.addEventListener('click', () => {
@@ -1450,8 +1606,8 @@
       autoDemoDot.classList.toggle('animate-pulse', autoDemoEnabled);
       autoDemoDot.classList.toggle('bg-slate-400', !autoDemoEnabled);
       if (autoDemoEnabled) {
-        autoDemoCooldown = 0.6;
-        setHUDMessage('โหมดสาธิต!', 'แมวส้มโชว์แยกขยะอัตโนมัติ 🎬');
+        autoDemoCooldown = 0.5;
+        setHUDMessage('โหมดสาธิตคู่หู!', 'สองแมวส้มผลัดกันแยกขยะอัตโนมัติ 🎬');
       }
     });
 
@@ -1463,12 +1619,11 @@
       const isReels = viewportFrame.classList.contains('reels-mode');
       btnReelsMode.classList.toggle('ring-2', isReels);
       btnReelsMode.classList.toggle('ring-amber-400', isReels);
-      // Resize renderer after CSS transition starts & finishes
       setTimeout(handleResize, 50);
       setTimeout(handleResize, 380);
     });
 
-    // Clean UI Toggle (Button & Hotkey H)
+    // Clean UI Toggle
     const btnCleanUI = document.getElementById('btn-clean-ui');
     function toggleCleanUI() {
       sfx.playClick();
@@ -1479,7 +1634,7 @@
     }
     btnCleanUI.addEventListener('click', toggleCleanUI);
 
-    // Keyboard Shortcuts (1-4 for bins, H for Clean UI)
+    // Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
       if (e.key === '1') throwToBin('general');
       if (e.key === '2') throwToBin('organic');
@@ -1529,102 +1684,131 @@
         bin.bodyMat.emissive.setHex(isHover ? 0xffffff : 0x000000);
         bin.bodyMat.emissiveIntensity = isHover ? 0.16 : 0;
 
-        // Smooth lid open/close
         const targetAngle = bin.lidOpenAmount > 0.05 ? -1.15 : 0;
         bin.lidPivot.rotation.x = THREE.MathUtils.lerp(bin.lidPivot.rotation.x, targetAngle, 0.16);
         if (bin.lidOpenAmount > 0) bin.lidOpenAmount = Math.max(0, bin.lidOpenAmount - dt * 1.15);
       });
 
-      // 3. Active Parabolic Trash Throw
-      if (activeThrow) {
-        activeThrow.progress += dt * 1.85;
-        const p = Math.min(activeThrow.progress, 1);
+      // 3. Active Parabolic Trash Throws (supports concurrent throws from both cats)
+      for (let i = activeThrows.length - 1; i >= 0; i--) {
+        const th = activeThrows[i];
+        th.progress += dt * 1.85;
+        const p = Math.min(th.progress, 1);
 
-        // Parabolic interpolation
-        const pos = new THREE.Vector3().lerpVectors(activeThrow.startPos, activeThrow.endPos, p);
+        const pos = new THREE.Vector3().lerpVectors(th.startPos, th.endPos, p);
         pos.y += Math.sin(p * Math.PI) * 1.45;
-        activeThrow.mesh.position.copy(pos);
-        activeThrow.mesh.rotation.x += dt * 8;
-        activeThrow.mesh.rotation.z += dt * 6;
+        th.mesh.position.copy(pos);
+        th.mesh.rotation.x += dt * 8;
+        th.mesh.rotation.z += dt * 6;
 
         if (p >= 1) {
-          scene.remove(activeThrow.mesh);
-          const { binId, isCorrect } = activeThrow;
-          activeThrow = null;
+          scene.remove(th.mesh);
+          activeThrows.splice(i, 1);
+          const { cat, binId, isCorrect } = th;
+          const partnerCat = cats.find((c) => c !== cat);
 
-          // Update Gauges & Trigger Cat Reaction
           if (isCorrect) {
             sfx.playCorrect();
-            catState = 'happy';
-            stateTimer = 1.25;
+            cat.state = 'happy';
+            cat.stateTimer = 1.25;
+            // Partner cat cheers in celebration too!
+            if (partnerCat && partnerCat.state === 'idle') {
+              partnerCat.state = 'cheer';
+              partnerCat.stateTimer = 1.0;
+            }
             gaugeState[binId].target = Math.min(100, gaugeState[binId].target + 22);
             gaugeState.discipline.target = Math.min(100, gaugeState.discipline.target + 14);
-            setHUDMessage('เยี่ยมมาก!', 'ทิ้งถูกถัง โลกยิ้มแล้ว ✨');
-            spawnSuccessParticles(catRoot.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
+            setHUDMessage('เยี่ยมมาก!', `${cat.name}ทิ้งถูกถัง คู่หูช่วยกันเก่งสุดๆ ✨`);
+            spawnSuccessParticles(cat.root.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
           } else {
             sfx.playWrong();
-            catState = 'sad';
-            stateTimer = 1.25;
+            cat.state = 'sad';
+            cat.stateTimer = 1.25;
             gaugeState.discipline.target = Math.max(5, gaugeState.discipline.target - 15);
-            setHUDMessage('อุ๊ย ผิดถัง!', 'ลองดูสีถังใหม่อีกทีนะเหมียว 😿');
-            spawnWrongEffects(catRoot.position.clone().add(new THREE.Vector3(0, 2.2, 0)));
+            setHUDMessage('อุ๊ย ผิดถัง!', `${cat.name}เผลอทิ้งผิด ลองดูสีถังใหม่อีกทีนะ 😿`);
+            spawnWrongEffects(cat.root.position.clone().add(new THREE.Vector3(0, 2.2, 0)));
           }
 
-          // Equip next trash item
-          equipRandomTrash();
-          if (heldTrashMesh) heldTrashMesh.visible = true;
+          // Equip next trash item for the cat that just threw
+          equipRandomTrashForCat(cat);
+          if (cat.heldTrashMesh) cat.heldTrashMesh.visible = true;
         }
       }
 
-      // 4. Cat Procedural Animation
-      // Tail gentle wave always
-      tailSegments.forEach((seg, i) => {
-        seg.rotation.y = Math.sin(t * 4.2 - i * 0.55) * 0.28;
+      // 4. Procedural Animation for BOTH Orange Cats
+      cats.forEach((cat, idx) => {
+        const pt = t + cat.phaseOffset;
+        const isQueued = idx === activeCatIndex;
+
+        // Active queue spotlight ring pulse under current thrower
+        const targetRingOpacity = isQueued ? 0.72 + Math.sin(t * 6) * 0.2 : 0.0;
+        cat.ringMat.opacity = THREE.MathUtils.lerp(cat.ringMat.opacity, targetRingOpacity, 0.15);
+        const ringScale = isQueued ? 1 + Math.sin(t * 5) * 0.06 : 0.9;
+        cat.activeRing.scale.setScalar(ringScale);
+
+        // Tail gentle wave
+        cat.tailSegments.forEach((seg, sIdx) => {
+          seg.rotation.y = Math.sin(pt * 4.2 - sIdx * 0.55) * 0.28;
+        });
+
+        // Ear twitch
+        cat.leftEar.rotation.z = -0.22 + Math.sin(pt * 2.5) * 0.04;
+        cat.rightEar.rotation.z = 0.22 - Math.sin(pt * 2.5 + 1) * 0.04;
+
+        if (cat.state === 'idle') {
+          cat.root.position.y = THREE.MathUtils.lerp(cat.root.position.y, cat.basePos.y, 0.15);
+          cat.root.position.z = THREE.MathUtils.lerp(cat.root.position.z, cat.basePos.z, 0.12);
+          cat.bodyGroup.position.y = 0.88 + Math.sin(pt * 2.6) * 0.02;
+          cat.leftArmGroup.rotation.x = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.x, Math.sin(pt * 2.0) * 0.08, 0.12);
+          cat.leftArmGroup.rotation.z = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.z, 0.12, 0.12);
+          // Right arm holds trash slightly forward (raised slightly higher if it's this cat's turn)
+          const readyLift = isQueued ? -0.68 : -0.45;
+          cat.rightArmGroup.rotation.x = THREE.MathUtils.lerp(cat.rightArmGroup.rotation.x, readyLift + Math.sin(pt * 2.2) * 0.05, 0.12);
+          cat.rightArmGroup.rotation.z = THREE.MathUtils.lerp(cat.rightArmGroup.rotation.z, -0.15, 0.12);
+          // Head tracks pointer gently
+          cat.headGroup.rotation.y = THREE.MathUtils.lerp(cat.headGroup.rotation.y, pointer.x * 0.35, 0.08);
+          cat.headGroup.rotation.x = THREE.MathUtils.lerp(cat.headGroup.rotation.x, -pointer.y * 0.18, 0.08);
+          cat.headGroup.rotation.z = THREE.MathUtils.lerp(cat.headGroup.rotation.z, 0, 0.1);
+        } else if (cat.state === 'throwing') {
+          cat.stateTimer -= dt;
+          cat.rightArmGroup.rotation.x = THREE.MathUtils.lerp(cat.rightArmGroup.rotation.x, -2.1, 0.24);
+          cat.headGroup.rotation.y = THREE.MathUtils.lerp(cat.headGroup.rotation.y, -0.45, 0.15);
+          if (cat.stateTimer <= 0 && !activeThrows.some((th) => th.cat === cat)) {
+            cat.state = 'idle';
+          }
+        } else if (cat.state === 'happy') {
+          cat.stateTimer -= dt;
+          cat.root.position.y = Math.abs(Math.sin(t * 11)) * 0.42;
+          cat.leftArmGroup.rotation.x = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.x, -2.75, 0.2);
+          cat.leftArmGroup.rotation.z = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.z, 0.35, 0.2);
+          cat.rightArmGroup.rotation.x = THREE.MathUtils.lerp(cat.rightArmGroup.rotation.x, -2.75, 0.2);
+          cat.rightArmGroup.rotation.z = THREE.MathUtils.lerp(cat.rightArmGroup.rotation.z, -0.35, 0.2);
+          cat.headGroup.rotation.z = Math.sin(t * 10) * 0.16;
+          if (cat.stateTimer <= 0) cat.state = 'idle';
+        } else if (cat.state === 'cheer') {
+          cat.stateTimer -= dt;
+          cat.root.position.y = Math.abs(Math.sin(t * 9 + 0.6)) * 0.25;
+          cat.leftArmGroup.rotation.x = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.x, -2.5, 0.2);
+          cat.leftArmGroup.rotation.z = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.z, 0.42, 0.2);
+          cat.headGroup.rotation.z = Math.sin(t * 9) * 0.12;
+          if (cat.stateTimer <= 0) cat.state = 'idle';
+        } else if (cat.state === 'sad') {
+          cat.stateTimer -= dt;
+          cat.root.position.z = THREE.MathUtils.lerp(cat.root.position.z, cat.basePos.z + 0.25, 0.18);
+          cat.headGroup.rotation.y = Math.sin(t * 22) * 0.42;
+          cat.leftArmGroup.rotation.x = THREE.MathUtils.lerp(cat.leftArmGroup.rotation.x, -0.9, 0.18);
+          cat.rightArmGroup.rotation.x = THREE.MathUtils.lerp(cat.rightArmGroup.rotation.x, -0.9, 0.18);
+          if (cat.stateTimer <= 0) cat.state = 'idle';
+        }
       });
-      // Ear twitch
-      leftEar.rotation.z = -0.22 + Math.sin(t * 2.5) * 0.04;
-      rightEar.rotation.z = 0.22 - Math.sin(t * 2.5 + 1) * 0.04;
 
-      if (catState === 'idle') {
-        catRoot.position.y = THREE.MathUtils.lerp(catRoot.position.y, 0, 0.15);
-        catRoot.position.z = THREE.MathUtils.lerp(catRoot.position.z, 0.45, 0.12);
-        bodyGroup.position.y = 0.88 + Math.sin(t * 2.6) * 0.02;
-        leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, Math.sin(t * 2.0) * 0.08, 0.12);
-        leftArmGroup.rotation.z = THREE.MathUtils.lerp(leftArmGroup.rotation.z, 0.12, 0.12);
-        // Right arm holds trash slightly forward
-        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -0.55 + Math.sin(t * 2.2) * 0.05, 0.12);
-        rightArmGroup.rotation.z = THREE.MathUtils.lerp(rightArmGroup.rotation.z, -0.15, 0.12);
-        // Head tracks pointer gently
-        headGroup.rotation.y = THREE.MathUtils.lerp(headGroup.rotation.y, pointer.x * 0.35, 0.08);
-        headGroup.rotation.x = THREE.MathUtils.lerp(headGroup.rotation.x, -pointer.y * 0.18, 0.08);
-        headGroup.rotation.z = THREE.MathUtils.lerp(headGroup.rotation.z, 0, 0.1);
-      } else if (catState === 'throwing') {
-        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -2.1, 0.22);
-        headGroup.rotation.y = THREE.MathUtils.lerp(headGroup.rotation.y, -0.45, 0.15);
-      } else if (catState === 'happy') {
-        stateTimer -= dt;
-        catRoot.position.y = Math.abs(Math.sin(t * 11)) * 0.42;
-        leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, -2.75, 0.2);
-        leftArmGroup.rotation.z = THREE.MathUtils.lerp(leftArmGroup.rotation.z, 0.35, 0.2);
-        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -2.75, 0.2);
-        rightArmGroup.rotation.z = THREE.MathUtils.lerp(rightArmGroup.rotation.z, -0.35, 0.2);
-        headGroup.rotation.z = Math.sin(t * 10) * 0.16;
-        if (stateTimer <= 0) catState = 'idle';
-      } else if (catState === 'sad') {
-        stateTimer -= dt;
-        catRoot.position.z = THREE.MathUtils.lerp(catRoot.position.z, 0.72, 0.18);
-        headGroup.rotation.y = Math.sin(t * 22) * 0.42;
-        leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, -0.9, 0.18);
-        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -0.9, 0.18);
-        if (stateTimer <= 0) catState = 'idle';
-      }
-
-      // 5. Auto-Play Demo Mode
-      if (autoDemoEnabled && catState === 'idle' && !activeThrow) {
+      // 5. Auto-Play Demo Mode (Both cats take turns throwing!)
+      if (autoDemoEnabled) {
         autoDemoCooldown -= dt;
-        if (autoDemoCooldown <= 0 && currentTrash) {
-          throwToBin(currentTrash.type);
-          autoDemoCooldown = 2.0;
+        const nextCat = cats[activeCatIndex];
+        if (autoDemoCooldown <= 0 && nextCat && nextCat.state === 'idle' && nextCat.currentTrash) {
+          throwToBin(nextCat.currentTrash.type);
+          autoDemoCooldown = 1.35;
         }
       }
 
