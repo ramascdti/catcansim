@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>แมวส้มแยกขยะ b</title>
+
+  <!-- Google Fonts: Kanit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Kanit', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      user-select: none;
+    }
+
+    /* Viewport container supporting Fullscreen and 9:16 Reels Mode */
+    #app-wrapper {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+      transition: all 0.35s ease;
+    }
+
+    #viewport-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #cfe8ff;
+      transition: width 0.35s ease, height 0.35s ease, border-radius 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    #viewport-frame.reels-mode {
+      height: min(96vh, 920px);
+      width: calc(min(96vh, 920px) * 9 / 16);
+      max-width: 96vw;
+      border-radius: 26px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.7), 0 0 0 4px rgba(255, 255, 255, 0.16);
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    /* Cartoon outlined text for Reels HUD */
+    .hud-title {
+      color: #ffffff;
+      -webkit-text-stroke: 2.2px #111827;
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 rgba(17, 24, 39, 0.85), 0 8px 16px rgba(0, 0, 0, 0.35);
+      line-height: 1.05;
+    }
+
+    .hud-subtitle {
+      color: #fef08a;
+      -webkit-text-stroke: 1.2px #111827;
+      paint-order: stroke fill;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .hud-label {
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Glassmorphism Gauge Tube */
+    .gauge-tube {
+      background: rgba(15, 23, 42, 0.32);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .gauge-fill {
+      border-radius: 6px;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+
+    /* Compact Glass Panel */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-pill {
+      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-pill:active {
+      transform: scale(0.94);
+    }
+
+    /* Custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.2);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fbbf24;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+
+    /* Clean UI Mode hides control panels */
+    .clean-ui-active .ui-control-panel {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(14px);
+    }
+
+    /* Scrollbar hiding for horizontal strips on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app-wrapper">
+    <div id="viewport-frame">
+      <!-- 3D WebGL Canvas Container -->
+      <div id="canvas-container"></div>
+
+      <!-- =========================================================
+           TOP-LEFT HUD OVERLAY (Reels Style - Always Visible)
+           ========================================================= -->
+      <div id="hud-overlay"
+        class="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 pointer-events-none select-none max-w-[270px] sm:max-w-[320px]">
+        <!-- Headline & Subtitle -->
+        <div class="mb-2.5">
+          <div id="hud-title" class="hud-title text-3xl sm:text-4xl font-extrabold tracking-tight">ทิ้งถูกที่!</div>
+          <div id="hud-subtitle" class="hud-subtitle text-sm sm:text-base font-bold mt-0.5">แยกขยะกันเถอะ 🐱✨</div>
+        </div>
+
+        <!-- 5 Vertical Glassmorphism Gauges -->
+        <div class="flex items-end gap-1.5 sm:gap-2">
+          <!-- 1. General (Pink) -->
+          <div class="flex flex-col items-center">
+            <div class="gauge-tube w-8 h-16 sm:w-9 sm:h-20 rounded-xl p-1 flex items-end overflow-hidden">
+              <div id="gauge-general" class="gauge-fill w-full" style="height: 20%; background: #f472b6;"></div>
+            </div>
+            <span class="hud-label text-[10px] sm:text-[11px] font-semibold mt-1">ทั่วไป</span>
+          </div>
+
+          <!-- 2. Organic (Sky Blue) -->
+          <div class="flex flex-col items-center">
+            <div class="gauge-tube w-8 h-16 sm:w-9 sm:h-20 rounded-xl p-1 flex items-end overflow-hidden">
+              <div id="gauge-organic" class="gauge-fill w-full" style="height: 20%; background: #38bdf8;"></div>
+            </div>
+            <span class="hud-label text-[10px] sm:text-[11px] font-semibold mt-1">เปียก</span>
+          </div>
+
+          <!-- 3. Recycle (Neon Yellow) -->
+          <div class="flex flex-col items-center">
+            <div class="gauge-tube w-8 h-16 sm:w-9 sm:h-20 rounded-xl p-1 flex items-end overflow-hidden">
+              <div id="gauge-recycle" class="gauge-fill w-full" style="height: 35%; background: #eaff3b;"></div>
+            </div>
+            <span class="hud-label text-[10px] sm:text-[11px] font-semibold mt-1">รีไซเคิล</span>
+          </div>
+
+          <!-- 4. Hazardous (Red) -->
+          <div class="flex flex-col items-center">
+            <div class="gauge-tube w-8 h-16 sm:w-9 sm:h-20 rounded-xl p-1 flex items-end overflow-hidden">
+              <div id="gauge-hazard" class="gauge-fill w-full" style="height: 15%; background: #ef4444;"></div>
+            </div>
+            <span class="hud-label text-[10px] sm:text-[11px] font-semibold mt-1">อันตราย</span>
+          </div>
+
+          <!-- 5. Discipline (Purple) -->
+          <div class="flex flex-col items-center">
+            <div class="gauge-tube w-8 h-16 sm:w-9 sm:h-20 rounded-xl p-1 flex items-end overflow-hidden">
+              <div id="gauge-discipline" class="gauge-fill w-full" style="height: 50%; background: #c084fc;"></div>
+            </div>
+            <span class="hud-label text-[10px] sm:text-[11px] font-semibold mt-1">วินัย</span>
+          </div>
+        </div>
+
+        <!-- Currently Held Trash Badge -->
+        <div
+          class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/65 border border-white/30 backdrop-blur-md shadow-lg">
+          <span class="text-xs text-amber-300 font-semibold">ถืออยู่:</span>
+          <span id="held-trash-name" class="text-xs sm:text-sm text-white font-bold">ขวดน้ำพลาสติก</span>
+        </div>
+      </div>
+
+      <!-- =========================================================
+           TOP-RIGHT UTILITY BAR (Clean UI Restore + Quick Toggles)
+           ========================================================= -->
+      <div class="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-1.5">
+        <!-- Audio Toggle -->
+        <button id="btn-sound" title="เปิด/ปิดเสียง"
+          class="ui-control-panel btn-pill glass-panel text-white w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-slate-800/80 transition-all">
+          🔊
+        </button>
+        <!-- Auto-Play Demo Toggle -->
+        <button id="btn-auto-demo" title="โหมดสาธิตอัตโนมัติ (Reels)"
+          class="ui-control-panel btn-pill glass-panel text-white px-3 h-9 rounded-full flex items-center gap-1.5 text-xs font-semibold hover:bg-slate-800/80 transition-all">
+          <span id="auto-demo-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span>Auto Demo</span>
+        </button>
+        <!-- 9:16 Reels Mode Toggle -->
+        <button id="btn-reels-mode" title="สลับเฟรม 9:16 Reels"
+          class="ui-control-panel btn-pill glass-panel text-white px-3 h-9 rounded-full flex items-center gap-1 text-xs font-semibold hover:bg-slate-800/80 transition-all">
+          📱 <span class="hidden sm:inline">9:16</span>
+        </button>
+        <!-- Clean UI Toggle (Always clickable!) -->
+        <button id="btn-clean-ui" title="ซ่อน/แสดงเมนู (ปุ่ม H)"
+          class="btn-pill glass-panel text-white w-9 h-9 rounded-full flex items-center justify-center text-sm hover:bg-slate-800/80 transition-all">
+          👁️
+        </button>
+      </div>
+
+      <!-- =========================================================
+           BOTTOM CONTROL DOCK (Camera Presets, FOV, Trash & Bins)
+           ========================================================= -->
+      <div
+        class="ui-control-panel absolute bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-[680px] flex flex-col gap-2 transition-all duration-300">
+
+        <!-- Row 1: Camera Presets + FOV + Trash Selector -->
+        <div class="glass-panel rounded-2xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">
+          <!-- Camera Preset Buttons -->
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <button data-cam="reels"
+              class="cam-btn btn-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-amber-400 text-slate-900">Reels
+              Front</button>
+            <button data-cam="low"
+              class="cam-btn btn-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white hover:bg-white/20">Low
+              Angle</button>
+            <button data-cam="closeup"
+              class="cam-btn btn-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white hover:bg-white/20">Close-Up</button>
+            <button data-cam="top"
+              class="cam-btn btn-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white hover:bg-white/20">Top-Down</button>
+            <button id="btn-auto-orbit"
+              class="btn-pill px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white/10 text-white hover:bg-white/20">🔄
+              Orbit</button>
+          </div>
+
+          <!-- FOV Slider & Trash Picker -->
+          <div class="flex items-center gap-2.5 ml-auto">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] text-slate-300 font-semibold">FOV</span>
+              <input id="fov-slider" type="range" min="30" max="75" value="46" class="w-16 sm:w-20" />
+              <span id="fov-val" class="text-[10px] text-amber-300 font-bold w-6">46°</span>
+            </div>
+
+            <select id="trash-select" title="เลือกขยะในมือแมว"
+              class="bg-slate-800/90 text-white text-[11px] font-semibold rounded-xl px-2 py-1 border border-white/20 outline-none cursor-pointer">
+              <option value="bottle">ขวดน้ำพลาสติก</option>
+              <option value="can">กระป๋องอะลูมิเนียม</option>
+              <option value="banana">เปลือกกล้วย</option>
+              <option value="fishbone">ก้างปลา</option>
+              <option value="snackbag">ถุงขนมเปื้อน</option>
+              <option value="foambox">กล่องโฟม</option>
+              <option value="battery">ถ่านไฟฉาย</option>
+              <option value="spray">กระป๋องสเปรย์</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Row 2: 4 Bin Action Buttons (Keys 1-4) -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+          <button data-bin="general"
+            class="bin-action-btn btn-pill rounded-2xl py-2 px-1.5 bg-blue-600/90 hover:bg-blue-500 border border-blue-300/40 text-white shadow-lg flex flex-col items-center justify-center">
+            <span class="text-xs sm:text-sm font-bold">1. ทั่วไป</span>
+            <span class="text-[10px] text-blue-100 hidden sm:inline">General</span>
+          </button>
+          <button data-bin="organic"
+            class="bin-action-btn btn-pill rounded-2xl py-2 px-1.5 bg-green-600/90 hover:bg-green-500 border border-green-300/40 text-white shadow-lg flex flex-col items-center justify-center">
+            <span class="text-xs sm:text-sm font-bold">2. เปียก</span>
+            <span class="text-[10px] text-green-100 hidden sm:inline">Organic</span>
+          </button>
+          <button data-bin="recycle"
+            class="bin-action-btn btn-pill rounded-2xl py-2 px-1.5 bg-yellow-500/95 hover:bg-yellow-400 border border-yellow-200/60 text-slate-900 shadow-lg flex flex-col items-center justify-center">
+            <span class="text-xs sm:text-sm font-bold">3. รีไซเคิล</span>
+            <span class="text-[10px] text-slate-800 hidden sm:inline">Recycle</span>
+          </button>
+          <button data-bin="hazard"
+            class="bin-action-btn btn-pill rounded-2xl py-2 px-1.5 bg-red-600/90 hover:bg-red-500 border border-red-300/40 text-white shadow-lg flex flex-col items-center justify-center">
+            <span class="text-xs sm:text-sm font-bold">4. อันตราย</span>
+            <span class="text-[10px] text-red-100 hidden sm:inline">Hazardous</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN THREE.JS SIMULATION SCRIPT
+       ========================================================= -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ---------------------------------------------------------
+    // 1. WEB AUDIO API SYNTHESIZER (Zero external audio files)
+    // ---------------------------------------------------------
+    class SoundFX {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playClick() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.05);
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.06);
+      }
+      playThrow() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(560, this.ctx.currentTime + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(190, this.ctx.currentTime + 0.28);
+        gain.gain.setValueAtTime(0.16, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.28);
+      }
+      playCorrect() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = this.ctx.currentTime + idx * 0.065;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.22);
+        });
+      }
+      playWrong() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, this.ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(115, this.ctx.currentTime + 0.32);
+        gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.34);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.34);
+      }
+    }
+    const sfx = new SoundFX();
+
+    // ---------------------------------------------------------
+    // 2. SCENE, CAMERA, RENDERER & LIGHTING
+    // ---------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const viewportFrame = document.getElementById('viewport-frame');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xcde7ff);
+    scene.fog = new THREE.Fog(0xcde7ff, 22, 58);
+
+    const camera = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 120);
+    camera.position.set(1.2, 2.55, 6.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // OrbitControls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(-0.2, 1.35, 0.2);
+    controls.minDistance = 2.0;
+    controls.maxDistance = 18.0;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04; // Prevent going underground
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.1;
+
+    // Warm Afternoon Lighting
+    const hemiLight = new THREE.HemisphereLight(0xfff7e6, 0x8ea3b8, 0.95);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
+    sunLight.position.set(10, 16, 9);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 45;
+    const d = 13;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xa5d8ff, 0.45);
+    fillLight.position.set(-9, 6, -6);
+    scene.add(fillLight);
+
+    // Helper for Stylized Low-Poly Flat Material
+    function flatMat(color, extra = {}) {
+      return new THREE.MeshStandardMaterial({
+        color,
+        flatShading: true,
+        roughness: 0.78,
+        metalness: 0.05,
+        ...extra
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 3. CANVAS TEXTURE HELPERS (Thai Signs & Bin Labels)
+    // ---------------------------------------------------------
+    function createSignTexture(text, bgColor, textColor = '#ffffff', width = 256, height = 96) {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, width - 8, height - 8);
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 42px Kanit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, width / 2, height / 2 + 2);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createBinLabelTexture(icon, title, subtitle, bgHex, textHex = '#ffffff') {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 300;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 256, 300);
+
+      // White icon circle
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.beginPath();
+      ctx.arc(128, 105, 62, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '74px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icon, 128, 110);
+
+      ctx.fillStyle = textHex;
+      ctx.font = '800 36px Kanit, sans-serif';
+      ctx.fillText(title, 128, 215);
+
+      ctx.font = '600 22px Kanit, sans-serif';
+      ctx.globalAlpha = 0.9;
+      ctx.fillText(subtitle, 128, 255);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createQRTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 160;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 128, 160);
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(0, 0, 128, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px Kanit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('สแกนจ่าย', 64, 22);
+      ctx.fillStyle = '#111827';
+      for (let x = 20; x < 108; x += 12) {
+        for (let y = 48; y < 136; y += 12) {
+          if ((x * y + x + y) % 3 !== 0) {
+            ctx.fillRect(x, y, 9, 9);
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // ---------------------------------------------------------
+    // 4. THAI STREET ENVIRONMENT (Low-Poly)
+    // ---------------------------------------------------------
+    const envGroup = new THREE.Group();
+    scene.add(envGroup);
+
+    // Sidewalk
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(36, 0.25, 7), flatMat(0xd6d3ce));
+    sidewalk.position.set(0, -0.125, 1.5);
+    sidewalk.receiveShadow = true;
+    envGroup.add(sidewalk);
+
+    // Curb
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(36, 0.28, 0.25), flatMat(0xb8b4ae));
+    curb.position.set(0, -0.11, -2.0);
+    curb.receiveShadow = true;
+    envGroup.add(curb);
+
+    // Asphalt Road
+    const road = new THREE.Mesh(new THREE.BoxGeometry(36, 0.1, 8.5), flatMat(0x4b5563));
+    road.position.set(0, -0.2, -6.2);
+    road.receiveShadow = true;
+    envGroup.add(road);
+
+    // Dashed White Road Lines
+    for (let x = -15; x <= 15; x += 3.2) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.02, 0.18), flatMat(0xf8fafc));
+      dash.position.set(x, -0.14, -6.2);
+      dash.receiveShadow = true;
+      envGroup.add(dash);
+    }
+
+    // Far Sidewalk
+    const farSidewalk = new THREE.Mesh(new THREE.BoxGeometry(36, 0.25, 6), flatMat(0xcbd5e1));
+    farSidewalk.position.set(0, -0.125, -13.0);
+    farSidewalk.receiveShadow = true;
+    envGroup.add(farSidewalk);
+
+    // Pastel Thai Shophouses across the street
+    const shopConfigs = [
+      { x: -9.5, w: 3.6, h: 6.8, color: 0xfde68a, sign: 'ยางรถยนต์', signBg: '#eab308', signTxt: '#1f2937' },
+      { x: -5.8, w: 3.6, h: 7.4, color: 0xfed7aa, sign: 'ร้านแว่น', signBg: '#ea580c', signTxt: '#ffffff' },
+      { x: -2.1, w: 3.6, h: 6.4, color: 0xd9f99d, sign: 'ข้าวแกง', signBg: '#ffffff', signTxt: '#dc2626' },
+      { x: 1.6, w: 3.6, h: 7.8, color: 0xbae6fd, sign: 'กาแฟ', signBg: '#78350f', signTxt: '#fef3c7' },
+      { x: 5.3, w: 3.6, h: 6.9, color: 0xfbcfe8, sign: 'ก๋วยเตี๋ยว', signBg: '#2563eb', signTxt: '#ffffff' },
+      { x: 9.0, w: 3.6, h: 7.2, color: 0xe2e8f0, sign: 'ร้านชำ', signBg: '#16a34a', signTxt: '#ffffff' },
+    ];
+
+    shopConfigs.forEach((s) => {
+      const bldg = new THREE.Group();
+      bldg.position.set(s.x, 0, -13.2);
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 4.2), flatMat(s.color));
+      body.position.y = s.h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      bldg.add(body);
+
+      // Rolling shutter door
+      const shutter = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.72, 2.2, 0.12), flatMat(0x94a3b8));
+      shutter.position.set(0, 1.1, 2.12);
+      bldg.add(shutter);
+
+      // Windows on upper floors
+      const winMat = flatMat(0x475569);
+      for (let floor = 1; floor <= 2; floor++) {
+        for (let wx of [-0.85, 0.85]) {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.9, 0.12), winMat);
+          win.position.set(wx, 2.4 + floor * 1.85, 2.12);
+          bldg.add(win);
+        }
+      }
+
+      // Awning
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.92, 0.18, 0.9), flatMat(0xef4444));
+      awning.position.set(0, 2.55, 2.45);
+      awning.rotation.x = 0.25;
+      bldg.add(awning);
+
+      // Thai Shop Sign
+      const signTex = createSignTexture(s.sign, s.signBg, s.signTxt);
+      const signMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(s.w * 0.82, 0.78, 0.15),
+        new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.6 })
+      );
+      signMesh.position.set(0, 3.15, 2.18);
+      bldg.add(signMesh);
+
+      envGroup.add(bldg);
+    });
+
+    // Concrete Utility Poles & Sagging Black Power Lines
+    const polePositions = [-6.5, 4.2];
+    polePositions.forEach((px) => {
+      const pole = new THREE.Group();
+      pole.position.set(px, 0, -2.35);
+
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 7.6, 0.28), flatMat(0x9ca3af));
+      post.position.y = 3.8;
+      post.castShadow = true;
+      pole.add(post);
+
+      const arm1 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.14), flatMat(0x6b7280));
+      arm1.position.y = 6.9;
+      pole.add(arm1);
+
+      const arm2 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.12, 0.12), flatMat(0x6b7280));
+      arm2.position.y = 6.2;
+      pole.add(arm2);
+
+      envGroup.add(pole);
+    });
+
+    // Power lines using QuadraticBezierCurve3 + TubeGeometry
+    const wireMat = flatMat(0x1f2937);
+    const wireOffsets = [
+      { y: 6.95, zOff: -0.6, sag: 0.75 },
+      { y: 6.95, zOff: 0.6, sag: 0.85 },
+      { y: 6.25, zOff: -0.4, sag: 1.05 },
+      { y: 6.25, zOff: 0.4, sag: 0.95 }
+    ];
+    wireOffsets.forEach((w) => {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-6.5, w.y, -2.35 + w.zOff * 0.2),
+        new THREE.Vector3(-1.15, w.y - w.sag, -2.35 + w.zOff * 0.2),
+        new THREE.Vector3(4.2, w.y, -2.35 + w.zOff * 0.2)
+      );
+      const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.022, 5, false), wireMat);
+      envGroup.add(wire);
+    });
+
+    // Right-Side Thai Street Stall (Red-Green Umbrella, Folding Table, QR Code, Red Stools)
+    const stallGroup = new THREE.Group();
+    stallGroup.position.set(3.5, 0, -0.35);
+
+    // Umbrella Pole
+    const umbPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), flatMat(0xe5e7eb));
+    umbPole.position.y = 1.45;
+    umbPole.castShadow = true;
+    stallGroup.add(umbPole);
+
+    // Red-Green Alternating Umbrella Canopy
+    const umbCanopy = new THREE.Group();
+    umbCanopy.position.y = 2.85;
+    const segments = 8;
+    for (let i = 0; i < segments; i++) {
+      const wedge = new THREE.Mesh(
+        new THREE.ConeGeometry(1.75, 0.65, 1, 1, true, (i * Math.PI * 2) / segments, (Math.PI * 2) / segments),
+        flatMat(i % 2 === 0 ? 0xef4444 : 0x22c55e, { side: THREE.DoubleSide })
+      );
+      wedge.castShadow = true;
+      umbCanopy.add(wedge);
+    }
+    stallGroup.add(umbCanopy);
+
+    // Folding Table with Red Top
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.95), flatMat(0xdc2626));
+    tableTop.position.set(0, 0.88, 0.2);
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    stallGroup.add(tableTop);
+
+    [[-0.65, -0.35], [0.65, -0.35], [-0.65, 0.35], [0.65, 0.35]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 0.06), flatMat(0xf1f5f9));
+      leg.position.set(lx, 0.44, 0.2 + lz);
+      stallGroup.add(leg);
+    });
+
+    // Condiment bottles & QR Code stand on table
+    const sauce1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 6), flatMat(0x78350f));
+    sauce1.position.set(-0.35, 1.04, 0.15);
+    stallGroup.add(sauce1);
+    const sauce2 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 6), flatMat(0xf97316));
+    sauce2.position.set(-0.2, 1.02, 0.22);
+    stallGroup.add(sauce2);
+
+    const qrStand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.24, 0.04),
+      new THREE.MeshStandardMaterial({ map: createQRTexture(), roughness: 0.5 })
+    );
+    qrStand.position.set(0.32, 1.04, 0.2);
+    qrStand.rotation.y = -0.35;
+    stallGroup.add(qrStand);
+
+    // Red Plastic Stools
+    [[-0.4, 0.95], [0.45, 0.95]].forEach(([sx, sz]) => {
+      const stool = new THREE.Group();
+      stool.position.set(sx, 0, sz);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.06, 0.38), flatMat(0xef4444));
+      seat.position.y = 0.45;
+      seat.castShadow = true;
+      stool.add(seat);
+      [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]].forEach(([lx, lz]) => {
+        const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), flatMat(0xdc2626));
+        sLeg.position.set(lx, 0.225, lz);
+        stool.add(sLeg);
+      });
+      stallGroup.add(stool);
+    });
+    envGroup.add(stallGroup);
+
+    // Red Low-Poly Scooter Parked Along Road
+    const scooter = new THREE.Group();
+    scooter.position.set(-4.8, 0, -2.7);
+    scooter.rotation.y = 0.22;
+    const scBody = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 0.48), flatMat(0xef4444));
+    scBody.position.set(0, 0.52, 0);
+    scBody.castShadow = true;
+    scooter.add(scBody);
+    const scSeat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.42), flatMat(0x1f2937));
+    scSeat.position.set(-0.15, 0.78, 0);
+    scooter.add(scSeat);
+    const scFront = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.75, 0.44), flatMat(0xdc2626));
+    scFront.position.set(0.48, 0.72, 0);
+    scFront.rotation.z = 0.18;
+    scooter.add(scFront);
+    const scHandle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.68), flatMat(0x374151));
+    scHandle.position.set(0.45, 1.12, 0);
+    scooter.add(scHandle);
+    [-0.42, 0.48].forEach((wx) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.14, 10), flatMat(0x111827));
+      wheel.rotation.x = Math.PI / 2;
+      wheel.position.set(wx, 0.24, 0);
+      scooter.add(wheel);
+    });
+    envGroup.add(scooter);
+
+    // Low-Poly Trees
+    [[-6.8, 0, -1.3], [7.2, 0, -1.5]].forEach(([tx, ty, tz]) => {
+      const tree = new THREE.Group();
+      tree.position.set(tx, ty, tz);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.6, 6), flatMat(0x78350f));
+      trunk.position.y = 0.8;
+      trunk.castShadow = true;
+      tree.add(trunk);
+      const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), flatMat(0x22c55e));
+      crown1.position.y = 2.2;
+      crown1.castShadow = true;
+      tree.add(crown1);
+      const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.75, 0), flatMat(0x16a34a));
+      crown2.position.set(0.45, 2.75, 0.25);
+      tree.add(crown2);
+      envGroup.add(tree);
+    });
+
+    // Tied Black Trash Bag next to bins
+    const trashBag = new THREE.Group();
+    trashBag.position.set(-3.35, 0, 1.05);
+    const bagBody = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), flatMat(0x1f2937));
+    bagBody.scale.set(1.05, 0.85, 1.0);
+    bagBody.position.y = 0.3;
+    bagBody.castShadow = true;
+    trashBag.add(bagBody);
+    const bagKnot = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 5), flatMat(0x111827));
+    bagKnot.position.y = 0.66;
+    trashBag.add(bagKnot);
+    envGroup.add(trashBag);
+
+    // ---------------------------------------------------------
+    // 5. 4 SORTING TRASH BINS (Interactive with Hover & Lid)
+    // ---------------------------------------------------------
+    const binDefs = [
+      { id: 'general', x: -2.45, color: 0x2563eb, hex: '#2563eb', icon: '🗑️', title: 'ขยะทั่วไป', sub: 'GENERAL', txt: '#ffffff' },
+      { id: 'organic', x: -1.45, color: 0x16a34a, hex: '#16a34a', icon: '🍌', title: 'ขยะเปียก', sub: 'ORGANIC', txt: '#ffffff' },
+      { id: 'recycle', x: -0.45, color: 0xeab308, hex: '#eab308', icon: '♻️', title: 'รีไซเคิล', sub: 'RECYCLE', txt: '#111827' },
+      { id: 'hazard', x: 0.55, color: 0xdc2626, hex: '#dc2626', icon: '☢️', title: 'อันตราย', sub: 'HAZARD', txt: '#ffffff' },
+    ];
+
+    const binsMap = {};
+    const clickableBinMeshes = [];
+
+    binDefs.forEach((b) => {
+      const binGroup = new THREE.Group();
+      binGroup.position.set(b.x, 0, 0.95);
+      binGroup.userData = { binId: b.id };
+
+      // Main Bin Body (slightly tapered)
+      const bodyGeo = new THREE.CylinderGeometry(0.38, 0.31, 0.95, 4);
+      bodyGeo.rotateY(Math.PI / 4);
+      const bodyMat = flatMat(b.color);
+      const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+      bodyMesh.position.y = 0.475;
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      bodyMesh.userData = { binId: b.id };
+      binGroup.add(bodyMesh);
+      clickableBinMeshes.push(bodyMesh);
+
+      // Front Label Plane
+      const labelTex = createBinLabelTexture(b.icon, b.title, b.sub, b.hex, b.txt);
+      const labelMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.54),
+        new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.6 })
+      );
+      labelMesh.position.set(0, 0.48, 0.255);
+      labelMesh.rotation.x = -0.06;
+      labelMesh.userData = { binId: b.id };
+      binGroup.add(labelMesh);
+      clickableBinMeshes.push(labelMesh);
+
+      // Hinged Lid Group
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.95, -0.26);
+      const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.58), flatMat(b.color));
+      lidMesh.position.set(0, 0.05, 0.26);
+      lidMesh.castShadow = true;
+      lidMesh.userData = { binId: b.id };
+      lidPivot.add(lidMesh);
+      clickableBinMeshes.push(lidMesh);
+
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.08), flatMat(0x1f2937));
+      handle.position.set(0, 0.12, 0.26);
+      lidPivot.add(handle);
+      binGroup.add(lidPivot);
+
+      scene.add(binGroup);
+
+      binsMap[b.id] = {
+        id: b.id,
+        group: binGroup,
+        bodyMat,
+        lidPivot,
+        lidOpenAmount: 0,
+        targetScale: 1,
+        baseX: b.x,
+        dropTarget: new THREE.Vector3(b.x, 1.05, 0.95)
+      };
+    });
+
+    // ---------------------------------------------------------
+    // 6. PROCEDURAL 3D ORANGE CAT IN A SUIT
+    // ---------------------------------------------------------
+    const catRoot = new THREE.Group();
+    catRoot.position.set(1.55, 0, 0.45);
+    catRoot.rotation.y = -0.55; // Facing slightly toward bins & camera
+    scene.add(catRoot);
+
+    const orangeMat = flatMat(0xf59e0b);
+    const orangeLightMat = flatMat(0xfbbf24);
+    const pinkMat = flatMat(0xf9a8d4);
+    const suitMat = flatMat(0x1e3a5f);
+    const whiteMat = flatMat(0xf8fafc);
+    const redTieMat = flatMat(0xdc2626);
+    const darkMat = flatMat(0x111827);
+
+    // Legs
+    function createLeg(xPos) {
+      const legGroup = new THREE.Group();
+      legGroup.position.set(xPos, 0.88, 0);
+      const pants = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.24), suitMat);
+      pants.position.y = -0.39;
+      pants.castShadow = true;
+      legGroup.add(pants);
+
+      // Bare Orange Cat Paw
+      const paw = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.12, 0.34), orangeMat);
+      paw.position.set(0, -0.82, 0.06);
+      paw.castShadow = true;
+      legGroup.add(paw);
+      return legGroup;
+    }
+    const leftLegGroup = createLeg(0.15);
+    const rightLegGroup = createLeg(-0.15);
+    catRoot.add(leftLegGroup, rightLegGroup);
+
+    // Body Group (Torso + Suit + Tie)
+    const bodyGroup = new THREE.Group();
+    bodyGroup.position.set(0, 0.88, 0);
+    catRoot.add(bodyGroup);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.86, 0.34), suitMat);
+    torso.position.y = 0.43;
+    torso.castShadow = true;
+    bodyGroup.add(torso);
+
+    // White Shirt V-neck
+    const shirt = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 3), whiteMat);
+    shirt.rotation.z = Math.PI;
+    shirt.position.set(0, 0.72, 0.16);
+    bodyGroup.add(shirt);
+
+    // Red Tie
+    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.05), redTieMat);
+    tie.position.set(0, 0.58, 0.185);
+    bodyGroup.add(tie);
+    const tieTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.1, 4), redTieMat);
+    tieTip.rotation.z = Math.PI;
+    tieTip.position.set(0, 0.35, 0.185);
+    bodyGroup.add(tieTip);
+
+    // Head Group (Faceted Orange Cat Head)
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.92, 0);
+    bodyGroup.add(headGroup);
+
+    const headMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.37, 0), orangeMat);
+    headMesh.position.y = 0.32;
+    headMesh.scale.set(1.08, 0.95, 0.95);
+    headMesh.castShadow = true;
+    headGroup.add(headMesh);
+
+    // Ears
+    const leftEar = new THREE.Group();
+    leftEar.position.set(0.22, 0.6, 0);
+    leftEar.rotation.z = -0.22;
+    const earOuterL = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), orangeMat);
+    const earInnerL = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 3), pinkMat);
+    earInnerL.position.set(0, -0.02, 0.04);
+    leftEar.add(earOuterL, earInnerL);
+    headGroup.add(leftEar);
+
+    const rightEar = new THREE.Group();
+    rightEar.position.set(-0.22, 0.6, 0);
+    rightEar.rotation.z = 0.22;
+    const earOuterR = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 3), orangeMat);
+    const earInnerR = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 3), pinkMat);
+    earInnerR.position.set(0, -0.02, 0.04);
+    rightEar.add(earOuterR, earInnerR);
+    headGroup.add(rightEar);
+
+    // Eyes with specular shine
+    [-0.13, 0.13].forEach((ex) => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), darkMat);
+      eye.position.set(ex, 0.36, 0.31);
+      headGroup.add(eye);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), whiteMat);
+      shine.position.set(ex + 0.018, 0.38, 0.352);
+      headGroup.add(shine);
+    });
+
+    // Cute Nose & 'w' Mouth
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.04, 3), pinkMat);
+    nose.rotation.x = Math.PI / 2;
+    nose.position.set(0, 0.27, 0.35);
+    headGroup.add(nose);
+
+    [-0.035, 0.035].forEach((mx, idx) => {
+      const mLine = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.018), darkMat);
+      mLine.position.set(mx, 0.22, 0.345);
+      mLine.rotation.z = idx === 0 ? -0.35 : 0.35;
+      headGroup.add(mLine);
+    });
+
+    // Whiskers
+    [-1, 1].forEach((side) => {
+      [-0.04, 0.04].forEach((wy, idx) => {
+        const whisker = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.012, 0.012), darkMat);
+        whisker.position.set(side * 0.28, 0.27 + wy, 0.28);
+        whisker.rotation.z = side * (idx === 0 ? -0.14 : 0.14);
+        headGroup.add(whisker);
+      });
+    });
+
+    // Arms
+    function createArm(xPos) {
+      const armGroup = new THREE.Group();
+      armGroup.position.set(xPos, 0.78, 0);
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.64, 0.18), suitMat);
+      sleeve.position.y = -0.3;
+      sleeve.castShadow = true;
+      armGroup.add(sleeve);
+      const hand = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), orangeLightMat);
+      hand.position.y = -0.66;
+      hand.castShadow = true;
+      armGroup.add(hand);
+      return armGroup;
+    }
+    const leftArmGroup = createArm(0.41);
+    const rightArmGroup = createArm(-0.41);
+    bodyGroup.add(leftArmGroup, rightArmGroup);
+
+    // Anchor on Right Hand for Held Trash
+    const handTrashAnchor = new THREE.Group();
+    handTrashAnchor.position.set(0, -0.72, 0.16);
+    rightArmGroup.add(handTrashAnchor);
+
+    // Segmented Wagging Cat Tail
+    const tailSegments = [];
+    let parentTail = bodyGroup;
+    for (let i = 0; i < 4; i++) {
+      const segPivot = new THREE.Group();
+      if (i === 0) {
+        segPivot.position.set(0, 0.12, -0.18);
+        segPivot.rotation.x = -0.65;
+      } else {
+        segPivot.position.set(0, 0, -0.22);
+      }
+      const segMesh = new THREE.Mesh(new THREE.BoxGeometry(0.1 - i * 0.012, 0.1 - i * 0.012, 0.24), orangeMat);
+      segMesh.position.z = -0.11;
+      segMesh.castShadow = true;
+      segPivot.add(segMesh);
+      parentTail.add(segPivot);
+      tailSegments.push(segPivot);
+      parentTail = segPivot;
+    }
+
+    // ---------------------------------------------------------
+    // 7. 8 PROCEDURAL 3D TRASH ITEMS
+    // ---------------------------------------------------------
+    const trashCatalog = [
+      { id: 'bottle', name: 'ขวดน้ำพลาสติก', type: 'recycle' },
+      { id: 'can', name: 'กระป๋องอะลูมิเนียม', type: 'recycle' },
+      { id: 'banana', name: 'เปลือกกล้วย', type: 'organic' },
+      { id: 'fishbone', name: 'ก้างปลา', type: 'organic' },
+      { id: 'snackbag', name: 'ถุงขนมเปื้อน', type: 'general' },
+      { id: 'foambox', name: 'กล่องโฟม', type: 'general' },
+      { id: 'battery', name: 'ถ่านไฟฉาย', type: 'hazard' },
+      { id: 'spray', name: 'กระป๋องสเปรย์', type: 'hazard' },
+    ];
+
+    function buildTrashMesh(id) {
+      const g = new THREE.Group();
+      switch (id) {
+        case 'bottle': {
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 7), flatMat(0xbae6fd, { transparent: true, opacity: 0.85 }));
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.08, 7), flatMat(0xbae6fd, { transparent: true, opacity: 0.85 }));
+          neck.position.y = 0.21;
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 7), flatMat(0x2563eb));
+          cap.position.y = 0.27;
+          g.add(b, neck, cap);
+          break;
+        }
+        case 'can': {
+          const c = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.24, 8), flatMat(0xef4444, { metalness: 0.5, roughness: 0.35 }));
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 8), flatMat(0xe2e8f0, { metalness: 0.7 }));
+          top.position.y = 0.125;
+          g.add(c, top);
+          break;
+        }
+        case 'banana': {
+          for (let i = 0; i < 3; i++) {
+            const peel = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.26, 4), flatMat(0xfacc15));
+            peel.rotation.z = (i - 1) * 0.7;
+            peel.rotation.x = 0.4;
+            peel.position.y = -0.05;
+            g.add(peel);
+          }
+          break;
+        }
+        case 'fishbone': {
+          const spine = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.03), flatMat(0xf8fafc));
+          g.add(spine);
+          for (let rx = -0.1; rx <= 0.1; rx += 0.065) {
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.14, 0.02), flatMat(0xf8fafc));
+            rib.position.x = rx;
+            g.add(rib);
+          }
+          const head = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.1, 3), flatMat(0xe2e8f0));
+          head.rotation.z = -Math.PI / 2;
+          head.position.x = 0.2;
+          g.add(head);
+          break;
+        }
+        case 'snackbag': {
+          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.08), flatMat(0xec4899));
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 0.085), flatMat(0xfef08a));
+          g.add(bag, stripe);
+          break;
+        }
+        case 'foambox': {
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.24), flatMat(0xf8fafc));
+          const stain = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.01, 0.1), flatMat(0xd97706));
+          stain.position.y = 0.072;
+          g.add(box, stain);
+          break;
+        }
+        case 'battery': {
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.26, 8), flatMat(0x1f2937));
+          const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.076, 0.08, 8), flatMat(0xf59e0b));
+          tip.position.y = 0.09;
+          const nub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 6), flatMat(0xe5e7eb));
+          nub.position.y = 0.145;
+          g.add(cyl, tip, nub);
+          break;
+        }
+        case 'spray': {
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.3, 8), flatMat(0xdc2626));
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 8), flatMat(0xf8fafc));
+          cap.position.y = 0.19;
+          const warn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.02), flatMat(0xfacc15));
+          warn.position.z = 0.08;
+          g.add(body, cap, warn);
+          break;
+        }
+      }
+      g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      return g;
+    }
+
+    // ---------------------------------------------------------
+    // 8. PARTICLE EFFECTS (Stars for Correct, Smoke + Red X for Wrong)
+    // ---------------------------------------------------------
+    const particles = [];
+
+    function spawnSuccessParticles(origin) {
+      const colors = [0xfef08a, 0x38bdf8, 0xf472b6, 0x4ade80, 0xc084fc];
+      for (let i = 0; i < 18; i++) {
+        const mesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.085, 0),
+          flatMat(colors[i % colors.length], { emissive: colors[i % colors.length], emissiveIntensity: 0.4 })
+        );
+        mesh.position.copy(origin);
+        const angle = (Math.PI * 2 * i) / 18 + Math.random() * 0.4;
+        const speed = 1.6 + Math.random() * 2.2;
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vel: new THREE.Vector3(Math.cos(angle) * speed, 2.5 + Math.random() * 2.2, Math.sin(angle) * speed),
+          rotSpeed: new THREE.Vector3(5, 6, 4),
+          life: 1.0,
+          gravity: -6.5
+        });
+      }
+    }
+
+    function spawnWrongEffects(origin) {
+      // Cartoon Grey Smoke Puffs
+      for (let i = 0; i < 8; i++) {
+        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), flatMat(0x9ca3af, { transparent: true, opacity: 0.85 }));
+        mesh.position.copy(origin).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 1.3 + Math.random() * 0.9, (Math.random() - 0.5) * 1.2),
+          rotSpeed: new THREE.Vector3(2, 2, 2),
+          life: 1.0,
+          gravity: 0.4
+        });
+      }
+
+      // Floating 3D Red X above cat's head
+      const xGroup = new THREE.Group();
+      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.1), flatMat(0xef4444, { emissive: 0xef4444, emissiveIntensity: 0.35 }));
+      bar1.rotation.z = Math.PI / 4;
+      const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.1), flatMat(0xef4444, { emissive: 0xef4444, emissiveIntensity: 0.35 }));
+      bar2.rotation.z = -Math.PI / 4;
+      xGroup.add(bar1, bar2);
+      xGroup.position.copy(origin).add(new THREE.Vector3(0, 0.45, 0));
+      scene.add(xGroup);
+      particles.push({
+        mesh: xGroup,
+        vel: new THREE.Vector3(0, 0.9, 0),
+        rotSpeed: new THREE.Vector3(0, 3.2, 0),
+        life: 1.15,
+        gravity: 0
+      });
+    }
+
+    // ---------------------------------------------------------
+    // 9. GAMEPLAY STATE, SPRING GAUGES & HUD UPDATES
+    // ---------------------------------------------------------
+    const gaugeState = {
+      general: { val: 20, target: 20, vel: 0, el: document.getElementById('gauge-general') },
+      organic: { val: 20, target: 20, vel: 0, el: document.getElementById('gauge-organic') },
+      recycle: { val: 35, target: 35, vel: 0, el: document.getElementById('gauge-recycle') },
+      hazard: { val: 15, target: 15, vel: 0, el: document.getElementById('gauge-hazard') },
+      discipline: { val: 50, target: 50, vel: 0, el: document.getElementById('gauge-discipline') },
+    };
+
+    const hudTitle = document.getElementById('hud-title');
+    const hudSubtitle = document.getElementById('hud-subtitle');
+    const heldTrashNameEl = document.getElementById('held-trash-name');
+    const trashSelectEl = document.getElementById('trash-select');
+
+    let currentTrash = null;
+    let heldTrashMesh = null;
+    let catState = 'idle'; // 'idle' | 'throwing' | 'happy' | 'sad'
+    let stateTimer = 0;
+    let activeThrow = null; // { mesh, startPos, endPos, progress, binId, isCorrect }
+    let autoDemoEnabled = false;
+    let autoDemoCooldown = 1.6;
+
+    function setHUDMessage(title, subtitle) {
+      hudTitle.textContent = title;
+      hudSubtitle.textContent = subtitle;
+    }
+
+    function equipTrash(trashId) {
+      const item = trashCatalog.find((t) => t.id === trashId) || trashCatalog[0];
+      currentTrash = item;
+      heldTrashNameEl.textContent = item.name;
+      trashSelectEl.value = item.id;
+
+      // Clear previous held mesh
+      while (handTrashAnchor.children.length > 0) {
+        handTrashAnchor.remove(handTrashAnchor.children[0]);
+      }
+      heldTrashMesh = buildTrashMesh(item.id);
+      handTrashAnchor.add(heldTrashMesh);
+    }
+
+    function equipRandomTrash() {
+      const next = trashCatalog[Math.floor(Math.random() * trashCatalog.length)];
+      equipTrash(next.id);
+    }
+
+    // Initialize first trash item
+    equipTrash('bottle');
+
+    function throwToBin(binId) {
+      if (catState === 'throwing' || !currentTrash) return;
+      const bin = binsMap[binId];
+      if (!bin) return;
+
+      sfx.playThrow();
+      catState = 'throwing';
+      stateTimer = 0;
+
+      // Detach held trash into world space for parabolic flight
+      const startPos = new THREE.Vector3();
+      handTrashAnchor.getWorldPosition(startPos);
+
+      const flyingMesh = buildTrashMesh(currentTrash.id);
+      flyingMesh.position.copy(startPos);
+      scene.add(flyingMesh);
+
+      if (heldTrashMesh) heldTrashMesh.visible = false;
+
+      activeThrow = {
+        mesh: flyingMesh,
+        startPos,
+        endPos: bin.dropTarget.clone(),
+        progress: 0,
+        binId,
+        isCorrect: currentTrash.type === binId
+      };
+
+      // Open target bin lid
+      bin.lidOpenAmount = 1;
+    }
+
+    // ---------------------------------------------------------
+    // 10. CAMERA PRESETS & SMOOTH TRANSITION (Lerp)
+    // ---------------------------------------------------------
+    const cameraPresets = {
+      reels: { pos: new THREE.Vector3(1.15, 2.5, 6.35), target: new THREE.Vector3(-0.25, 1.35, 0.25) },
+      low: { pos: new THREE.Vector3(2.9, 0.95, 4.6), target: new THREE.Vector3(0.4, 2.25, -1.5) },
+      closeup: { pos: new THREE.Vector3(0.55, 2.15, 2.45), target: new THREE.Vector3(1.45, 1.95, 0.45) },
+      top: { pos: new THREE.Vector3(-0.3, 7.6, 4.4), target: new THREE.Vector3(-0.4, 0.5, 0.65) },
+    };
+
+    let camTransition = null; // { targetPos, targetLook }
+
+    function switchCameraPreset(key) {
+      const p = cameraPresets[key];
+      if (!p) return;
+      sfx.playClick();
+      camTransition = {
+        targetPos: p.pos.clone(),
+        targetLook: p.target.clone()
+      };
+      // Highlight active button
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        const active = btn.dataset.cam === key;
+        btn.classList.toggle('bg-amber-400', active);
+        btn.classList.toggle('text-slate-900', active);
+        btn.classList.toggle('bg-white/10', !active);
+        btn.classList.toggle('text-white', !active);
+      });
+    }
+
+    // Cancel transition if user manually drags OrbitControls
+    controls.addEventListener('start', () => {
+      camTransition = null;
+    });
+
+    // ---------------------------------------------------------
+    // 11. RAYCASTER FOR 3D BIN HOVER & CLICK
+    // ---------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hoveredBinId = null;
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function updatePointer(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableBinMeshes, false);
+      const newHover = hits.length > 0 ? hits[0].object.userData.binId : null;
+      if (newHover !== hoveredBinId) {
+        hoveredBinId = newHover;
+        renderer.domElement.style.cursor = hoveredBinId ? 'pointer' : 'grab';
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      // Only treat as click if user didn't drag camera
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 8) return;
+      updatePointer(e);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableBinMeshes, false);
+      if (hits.length > 0) {
+        throwToBin(hits[0].object.userData.binId);
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 12. UI EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // ---------------------------------------------------------
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchCameraPreset(btn.dataset.cam));
+    });
+
+    const btnAutoOrbit = document.getElementById('btn-auto-orbit');
+    btnAutoOrbit.addEventListener('click', () => {
+      sfx.playClick();
+      controls.autoRotate = !controls.autoRotate;
+      btnAutoOrbit.classList.toggle('bg-amber-400', controls.autoRotate);
+      btnAutoOrbit.classList.toggle('text-slate-900', controls.autoRotate);
+      btnAutoOrbit.classList.toggle('bg-white/10', !controls.autoRotate);
+      btnAutoOrbit.classList.toggle('text-white', !controls.autoRotate);
+    });
+
+    // FOV Slider
+    const fovSlider = document.getElementById('fov-slider');
+    const fovVal = document.getElementById('fov-val');
+    fovSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      camera.fov = val;
+      camera.updateProjectionMatrix();
+      fovVal.textContent = `${val}°`;
+    });
+
+    // Trash Picker
+    trashSelectEl.addEventListener('change', (e) => {
+      sfx.playClick();
+      equipTrash(e.target.value);
+    });
+
+    // 4 Bin Buttons
+    document.querySelectorAll('.bin-action-btn').forEach((btn) => {
+      btn.addEventListener('click', () => throwToBin(btn.dataset.bin));
+    });
+
+    // Sound Toggle
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      btnSound.textContent = sfx.enabled ? '🔊' : '🔇';
+      if (sfx.enabled) sfx.playClick();
+    });
+
+    // Auto-Play Demo Toggle
+    const btnAutoDemo = document.getElementById('btn-auto-demo');
+    const autoDemoDot = document.getElementById('auto-demo-dot');
+    btnAutoDemo.addEventListener('click', () => {
+      sfx.playClick();
+      autoDemoEnabled = !autoDemoEnabled;
+      autoDemoDot.classList.toggle('bg-emerald-400', autoDemoEnabled);
+      autoDemoDot.classList.toggle('animate-pulse', autoDemoEnabled);
+      autoDemoDot.classList.toggle('bg-slate-400', !autoDemoEnabled);
+      if (autoDemoEnabled) {
+        autoDemoCooldown = 0.6;
+        setHUDMessage('โหมดสาธิต!', 'แมวส้มโชว์แยกขยะอัตโนมัติ 🎬');
+      }
+    });
+
+    // 9:16 Reels Mode Toggle
+    const btnReelsMode = document.getElementById('btn-reels-mode');
+    btnReelsMode.addEventListener('click', () => {
+      sfx.playClick();
+      viewportFrame.classList.toggle('reels-mode');
+      const isReels = viewportFrame.classList.contains('reels-mode');
+      btnReelsMode.classList.toggle('ring-2', isReels);
+      btnReelsMode.classList.toggle('ring-amber-400', isReels);
+      // Resize renderer after CSS transition starts & finishes
+      setTimeout(handleResize, 50);
+      setTimeout(handleResize, 380);
+    });
+
+    // Clean UI Toggle (Button & Hotkey H)
+    const btnCleanUI = document.getElementById('btn-clean-ui');
+    function toggleCleanUI() {
+      sfx.playClick();
+      viewportFrame.classList.toggle('clean-ui-active');
+      const hidden = viewportFrame.classList.contains('clean-ui-active');
+      btnCleanUI.textContent = hidden ? '⚙️' : '👁️';
+      btnCleanUI.style.opacity = hidden ? '0.45' : '1';
+    }
+    btnCleanUI.addEventListener('click', toggleCleanUI);
+
+    // Keyboard Shortcuts (1-4 for bins, H for Clean UI)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '1') throwToBin('general');
+      if (e.key === '2') throwToBin('organic');
+      if (e.key === '3') throwToBin('recycle');
+      if (e.key === '4') throwToBin('hazard');
+      if (e.key.toLowerCase() === 'h') toggleCleanUI();
+    });
+
+    // Responsive Resize Handler
+    function handleResize() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', handleResize);
+    new ResizeObserver(handleResize).observe(container);
+
+    // ---------------------------------------------------------
+    // 13. MAIN ANIMATION LOOP
+    // ---------------------------------------------------------
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // 1. Smooth Camera Preset Transition
+      if (camTransition) {
+        camera.position.lerp(camTransition.targetPos, 0.075);
+        controls.target.lerp(camTransition.targetLook, 0.075);
+        if (camera.position.distanceTo(camTransition.targetPos) < 0.03) {
+          camTransition = null;
+        }
+      }
+      controls.update();
+
+      // 2. Bin Hover Highlight & Lid Animation
+      Object.values(binsMap).forEach((bin) => {
+        const isHover = hoveredBinId === bin.id;
+        bin.targetScale = isHover ? 1.08 : 1.0;
+        const s = THREE.MathUtils.lerp(bin.group.scale.x, bin.targetScale, 0.18);
+        bin.group.scale.set(s, s, s);
+        bin.bodyMat.emissive.setHex(isHover ? 0xffffff : 0x000000);
+        bin.bodyMat.emissiveIntensity = isHover ? 0.16 : 0;
+
+        // Smooth lid open/close
+        const targetAngle = bin.lidOpenAmount > 0.05 ? -1.15 : 0;
+        bin.lidPivot.rotation.x = THREE.MathUtils.lerp(bin.lidPivot.rotation.x, targetAngle, 0.16);
+        if (bin.lidOpenAmount > 0) bin.lidOpenAmount = Math.max(0, bin.lidOpenAmount - dt * 1.15);
+      });
+
+      // 3. Active Parabolic Trash Throw
+      if (activeThrow) {
+        activeThrow.progress += dt * 1.85;
+        const p = Math.min(activeThrow.progress, 1);
+
+        // Parabolic interpolation
+        const pos = new THREE.Vector3().lerpVectors(activeThrow.startPos, activeThrow.endPos, p);
+        pos.y += Math.sin(p * Math.PI) * 1.45;
+        activeThrow.mesh.position.copy(pos);
+        activeThrow.mesh.rotation.x += dt * 8;
+        activeThrow.mesh.rotation.z += dt * 6;
+
+        if (p >= 1) {
+          scene.remove(activeThrow.mesh);
+          const { binId, isCorrect } = activeThrow;
+          activeThrow = null;
+
+          // Update Gauges & Trigger Cat Reaction
+          if (isCorrect) {
+            sfx.playCorrect();
+            catState = 'happy';
+            stateTimer = 1.25;
+            gaugeState[binId].target = Math.min(100, gaugeState[binId].target + 22);
+            gaugeState.discipline.target = Math.min(100, gaugeState.discipline.target + 14);
+            setHUDMessage('เยี่ยมมาก!', 'ทิ้งถูกถัง โลกยิ้มแล้ว ✨');
+            spawnSuccessParticles(catRoot.position.clone().add(new THREE.Vector3(0, 1.8, 0)));
+          } else {
+            sfx.playWrong();
+            catState = 'sad';
+            stateTimer = 1.25;
+            gaugeState.discipline.target = Math.max(5, gaugeState.discipline.target - 15);
+            setHUDMessage('อุ๊ย ผิดถัง!', 'ลองดูสีถังใหม่อีกทีนะเหมียว 😿');
+            spawnWrongEffects(catRoot.position.clone().add(new THREE.Vector3(0, 2.2, 0)));
+          }
+
+          // Equip next trash item
+          equipRandomTrash();
+          if (heldTrashMesh) heldTrashMesh.visible = true;
+        }
+      }
+
+      // 4. Cat Procedural Animation
+      // Tail gentle wave always
+      tailSegments.forEach((seg, i) => {
+        seg.rotation.y = Math.sin(t * 4.2 - i * 0.55) * 0.28;
+      });
+      // Ear twitch
+      leftEar.rotation.z = -0.22 + Math.sin(t * 2.5) * 0.04;
+      rightEar.rotation.z = 0.22 - Math.sin(t * 2.5 + 1) * 0.04;
+
+      if (catState === 'idle') {
+        catRoot.position.y = THREE.MathUtils.lerp(catRoot.position.y, 0, 0.15);
+        catRoot.position.z = THREE.MathUtils.lerp(catRoot.position.z, 0.45, 0.12);
+        bodyGroup.position.y = 0.88 + Math.sin(t * 2.6) * 0.02;
+        leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, Math.sin(t * 2.0) * 0.08, 0.12);
+        leftArmGroup.rotation.z = THREE.MathUtils.lerp(leftArmGroup.rotation.z, 0.12, 0.12);
+        // Right arm holds trash slightly forward
+        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -0.55 + Math.sin(t * 2.2) * 0.05, 0.12);
+        rightArmGroup.rotation.z = THREE.MathUtils.lerp(rightArmGroup.rotation.z, -0.15, 0.12);
+        // Head tracks pointer gently
+        headGroup.rotation.y = THREE.MathUtils.lerp(headGroup.rotation.y, pointer.x * 0.35, 0.08);
+        headGroup.rotation.x = THREE.MathUtils.lerp(headGroup.rotation.x, -pointer.y * 0.18, 0.08);
+        headGroup.rotation.z = THREE.MathUtils.lerp(headGroup.rotation.z, 0, 0.1);
+      } else if (catState === 'throwing') {
+        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -2.1, 0.22);
+        headGroup.rotation.y = THREE.MathUtils.lerp(headGroup.rotation.y, -0.45, 0.15);
+      } else if (catState === 'happy') {
+        stateTimer -= dt;
+        catRoot.position.y = Math.abs(Math.sin(t * 11)) * 0.42;
+        leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, -2.75, 0.2);
+        leftArmGroup.rotation.z = THREE.MathUtils.lerp(leftArmGroup.rotation.z, 0.35, 0.2);
+        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -2.75, 0.2);
+        rightArmGroup.rotation.z = THREE.MathUtils.lerp(rightArmGroup.rotation.z, -0.35, 0.2);
+        headGroup.rotation.z = Math.sin(t * 10) * 0.16;
+        if (stateTimer <= 0) catState = 'idle';
+      } else if (catState === 'sad') {
+        stateTimer -= dt;
+        catRoot.position.z = THREE.MathUtils.lerp(catRoot.position.z, 0.72, 0.18);
+        headGroup.rotation.y = Math.sin(t * 22) * 0.42;
+        leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, -0.9, 0.18);
+        rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, -0.9, 0.18);
+        if (stateTimer <= 0) catState = 'idle';
+      }
+
+      // 5. Auto-Play Demo Mode
+      if (autoDemoEnabled && catState === 'idle' && !activeThrow) {
+        autoDemoCooldown -= dt;
+        if (autoDemoCooldown <= 0 && currentTrash) {
+          throwToBin(currentTrash.type);
+          autoDemoCooldown = 2.0;
+        }
+      }
+
+      // 6. Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt * 1.1;
+        pt.vel.y += pt.gravity * dt;
+        pt.mesh.position.addScaledVector(pt.vel, dt);
+        pt.mesh.rotation.x += pt.rotSpeed.x * dt;
+        pt.mesh.rotation.y += pt.rotSpeed.y * dt;
+        const sc = Math.max(0.001, pt.life);
+        pt.mesh.scale.setScalar(sc);
+        if (pt.life <= 0) {
+          scene.remove(pt.mesh);
+          particles.splice(i, 1);
+        }
+      }
+
+      // 7. Smooth Spring Physics for 5 HUD Gauges
+      const stiffness = 140;
+      const damping = 14;
+      Object.values(gaugeState).forEach((g) => {
+        const force = (g.target - g.val) * stiffness;
+        g.vel = (g.vel + force * dt) * Math.exp(-damping * dt);
+        g.val += g.vel * dt;
+        g.el.style.height = `${Math.max(4, Math.min(100, g.val))}%`;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    // Start Animation Loop on Window Load
+    window.onload = () => {
+      handleResize();
+      animate();
+    };
+  </script>
+</body>
+
+</html>
